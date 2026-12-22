@@ -51,11 +51,15 @@ def versions() -> dict:
     return out
 
 
+POLICIES = {"mlp": "xembody.policies.masked_mlp:MaskedMLPModel",  # V1, V3, V5, V6
+            "encdec": "xembody.policies.encdec:EncDecModel"}  # V4
+
+
 def agent_cfg(args) -> dict:
     from mjlab.tasks.velocity.config.g1.rl_cfg import unitree_g1_ppo_runner_cfg
 
     cfg = unitree_g1_ppo_runner_cfg()
-    cfg.actor.class_name = "xembody.policies.masked_mlp:MaskedMLPModel"
+    cfg.actor.class_name = POLICIES[getattr(args, "policy", "mlp")]  # runs before --policy existed: mlp
     cfg.seed = args.seed
     cfg.max_iterations = args.iters
     cfg.save_interval = args.save_interval
@@ -66,11 +70,25 @@ def agent_cfg(args) -> dict:
     return dataclasses.asdict(cfg)
 
 
-def build_env(robots: list[str], num_envs: int, device: str, seed: int):
+def export_onnx(runner, out: Path, robots: list[str], policy: str) -> None:
+    """policy.onnx for the shared MLP; policy_<robot>.onnx per routed branch for encdec (V4)."""
+    if policy != "encdec":
+        runner.export_policy_to_onnx(str(out), "policy.onnx")
+        return
+    from xembody.policies.encdec import ROBOTS
+
+    mlp = runner.alg.get_policy().mlp
+    for r in robots:
+        mlp.fixed = ROBOTS.index(r)
+        runner.export_policy_to_onnx(str(out), f"policy_{r}.onnx")
+    mlp.fixed = None
+
+
+def build_env(robots: list[str], num_envs: int, device: str, seed: int, body_dr: bool = False):
     from xembody.envs.velocity import make_env
     from xembody.envs.wrappers import MaskedVecEnv, MultiRobotVecEnv
 
-    envs = [MaskedVecEnv(make_env(r, num_envs, device, seed + 1000 * i), robot=r) for i, r in enumerate(robots)]
+    envs = [MaskedVecEnv(make_env(r, num_envs, device, seed + 1000 * i, body_dr=body_dr), robot=r) for i, r in enumerate(robots)]
     return envs[0] if len(envs) == 1 else MultiRobotVecEnv(envs)
 
 
@@ -83,6 +101,8 @@ def main(argv=None) -> None:
     ap.add_argument("--num-envs", type=int, default=4096, help="worlds per robot")
     ap.add_argument("--save-interval", type=int, default=500)
     ap.add_argument("--device", default="cuda:0")
+    ap.add_argument("--body-dr", action="store_true", help="V5: randomize body size, mass and torque limits")
+    ap.add_argument("--policy", choices=sorted(POLICIES), default="mlp")
     ap.add_argument("--init-ckpt", default=None, help="V6: start actor+critic from this checkpoint")
     ap.add_argument("--out-root", default=str(REPO / "outputs"))
     args = ap.parse_args(argv)
@@ -99,7 +119,7 @@ def main(argv=None) -> None:
     (out / "run.json").write_text(json.dumps(meta, indent=2))
 
     t0 = time.time()
-    env = build_env(robots, args.num_envs, args.device, args.seed)
+    env = build_env(robots, args.num_envs, args.device, args.seed, body_dr=args.body_dr)
     t_env = time.time() - t0
     runner = MjlabOnPolicyRunner(env, agent_cfg(args), str(out), args.device)
     if args.init_ckpt:
@@ -109,7 +129,7 @@ def main(argv=None) -> None:
     runner.learn(num_learning_iterations=args.iters, init_at_random_ep_len=True)
     t_train = time.time() - t1
     runner.save(str(out / f"model_{runner.current_learning_iteration}.pt"))
-    runner.export_policy_to_onnx(str(out), "policy.onnx")
+    export_onnx(runner, out, robots, args.policy)
     meta["timing"] = {"env_build_s": t_env, "train_s": t_train, "s_per_iter": t_train / max(args.iters, 1),
                       "env_steps": args.iters * env.num_envs * runner.cfg["num_steps_per_env"]}
     (out / "run.json").write_text(json.dumps(meta, indent=2))

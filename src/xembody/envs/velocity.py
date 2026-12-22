@@ -70,7 +70,7 @@ def actor_terms(robot: str, noisy: bool):
     }
 
 
-def make_cfg(robot: str, play: bool = False):
+def make_cfg(robot: str, play: bool = False, body_dr: bool = False):
     from mjlab.managers.observation_manager import ObservationGroupCfg, ObservationTermCfg as Obs
     from mjlab.managers.event_manager import EventTermCfg
     from mjlab.managers.reward_manager import RewardTermCfg
@@ -188,13 +188,18 @@ def make_cfg(robot: str, play: bool = False):
     if play:
         cfg.episode_length_s = int(1e9)
         cfg.events.pop("push_robot", None)
+    if body_dr:  # V5
+        from xembody.envs.body_dr import add_body_dr
+
+        add_body_dr(cfg, robot)
     return cfg
 
 
-def make_env(robot: str, num_envs: int, device: str, seed: int, play: bool = False, render: bool = False):
+def make_env(robot: str, num_envs: int, device: str, seed: int, play: bool = False, render: bool = False,
+             body_dr: bool = False):
     from mjlab.envs import ManagerBasedRlEnv
 
-    cfg = make_cfg(robot, play=play)
+    cfg = make_cfg(robot, play=play, body_dr=body_dr)
     cfg.scene.num_envs = num_envs
     cfg.seed = seed
     return ManagerBasedRlEnv(cfg=cfg, device=device, render_mode="rgb_array" if render else None)
