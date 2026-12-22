@@ -1,0 +1,37 @@
+schema_version: 6
+# The id is the immutable identity used by Antioch sessions.
+id: "crossemb-humanoid-e691a6f5ba3140f8a159e621c886b938"
+name: "crossemb-humanoid"
+scenario_paths: ["scripts/antioch_scenarios.py"]
+
+services:
+  # MuJoCo-Warp + torch simulator (Phase 0 smoke, Phase 1). Profile "sim".
+  sim:
+    profiles: [sim]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    resources:
+      gpu: rtx-pro-6000
+    sync:
+      - source: .
+        target: /workspace/project
+
+  # Official G1 SONIC sim2sim stack (C++ g1_deploy + TensorRT 10.13 + MuJoCo loop). Profile "g1".
+  # SIMULATION ONLY: deploy runs with the loopback interface; no robot exists on Antioch's network.
+  sonic_g1:
+    profiles: [g1]
+    build:
+      context: .
+      dockerfile: Dockerfile.sonic_g1
+    resources:
+      gpu: rtx-pro-6000
+    sync:
+      - source: .
+        target: /workspace/project
+
+suites:
+  smoke:
+    description: "GPU simulator smoke test"
+    select:
+      - tags: ["smoke"]

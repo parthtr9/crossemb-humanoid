@@ -1,0 +1,74 @@
+# Five reference poses in slot space (G1 joint-angle convention, radians). Unlisted slots are 0.
+# G1 conventions (from FK): shoulder_pitch < 0 raises the arm forward; left shoulder_roll > 0 abducts;
+# elbow 0 = forearm forward at 90 deg, elbow ~1.57 = straight; hip_pitch < 0 flexes the thigh forward;
+# knee > 0 flexes; left hip_roll > 0 abducts; left hip_yaw > 0 turns the toes out.
+# Waist and wrist slots are G1-only; head slots are K1-only.
+poses:
+  p1_neutral_stand:  # SONIC G1 default standing pose (GR00T g1.py:224-234)
+    left_hip_pitch: -0.312
+    left_knee: 0.669
+    left_ankle_pitch: -0.363
+    right_hip_pitch: -0.312
+    right_knee: 0.669
+    right_ankle_pitch: -0.363
+    left_shoulder_pitch: 0.2
+    left_shoulder_roll: 0.2
+    left_elbow: 0.6
+    right_shoulder_pitch: 0.2
+    right_shoulder_roll: -0.2
+    right_elbow: 0.6
+  p2_t_pose:
+    left_shoulder_roll: 1.57
+    left_elbow: 1.565
+    right_shoulder_roll: -1.57
+    right_elbow: 1.565
+  p3_reach_forward_half_squat:
+    left_hip_pitch: -0.6
+    left_knee: 1.1
+    left_ankle_pitch: -0.5
+    right_hip_pitch: -0.6
+    right_knee: 1.1
+    right_ankle_pitch: -0.5
+    left_shoulder_pitch: -1.2
+    left_shoulder_roll: 0.1
+    left_elbow: 0.3
+    right_shoulder_pitch: -1.2
+    right_shoulder_roll: -0.1
+    right_elbow: 0.3
+  p4_deep_squat_arms_up:
+    left_hip_pitch: -1.3
+    left_knee: 2.1
+    left_ankle_pitch: -0.8
+    right_hip_pitch: -1.3
+    right_knee: 2.1
+    right_ankle_pitch: -0.8
+    left_shoulder_pitch: -2.8
+    left_shoulder_roll: 0.2
+    left_elbow: 1.4
+    right_shoulder_pitch: -2.8
+    right_shoulder_roll: -0.2
+    right_elbow: 1.4
+  p5_asymmetric_lunge_twist:
+    left_hip_pitch: -1.0
+    left_hip_roll: 0.3
+    left_hip_yaw: 0.4
+    left_knee: 1.2
+    left_ankle_pitch: -0.3
+    left_ankle_roll: 0.2
+    right_hip_pitch: 0.3
+    right_hip_roll: -0.2
+    right_hip_yaw: -0.3
+    right_knee: 0.3
+    right_ankle_pitch: -0.2
+    right_ankle_roll: 0.15
+    left_shoulder_pitch: -2.5
+    left_shoulder_roll: 0.5
+    left_shoulder_twist: 0.6
+    left_elbow: 0.8
+    right_shoulder_pitch: 0.6
+    right_shoulder_roll: -0.4
+    right_shoulder_twist: -0.5
+    right_elbow: 0.3
+    waist_yaw: 0.4
+    head_yaw: 0.5
+    head_pitch: 0.3

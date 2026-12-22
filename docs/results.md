@@ -1,0 +1,186 @@
+# Results
+
+Every number lists its command, commit and seed. Commit "none" means the repo had no commits yet; the working tree is described in the run notes.
+
+## Phase 0: GPU simulator smoke test (2026-12-21)
+
+**What ran.** MuJoCo-Warp stepped G1 and K1 on one GPU per session:
+- 4096 worlds, 500 steps, zero torque (passive fall).
+- Checks: CUDA device present, torch matmul finite, state finite, contacts present for each robot.
+
+**Setup.**
+- Command: `uv run antioch scenario run gpu_smoke --set replica=0,1,2 --parallel 3 --timeout 30m --detach`
+- Commit: none (uncommitted).
+- Revision: rev-0cef6ee7….
+- Seed: not applicable; the simulation is deterministic and has no randomisation.
+
+| Run | Session | GPU UUID | Checks | Duration | G1 / K1 world-steps/s |
+|---|---|---|---|---|---|
+| 116c0d32ffc8460b9c64f1e8f75401eb | ses-8018BZGHQX201VA4246M8N6311 | GPU-15437c36… | 6/6 pass | 11m 01s | 165.7k / 214.9k |
+| d3aadec032664c1abd6abb5cef440d61 | ses-GNBWJCC1X3F4C9Q393SP2QQMHE | GPU-f518a4a5… | 6/6 pass | 10m 57s | 165.9k / 205.7k |
+| 719cb7616f124af89e5cea9b6555b12f | ses-AKF9MPQXC25QTF932Z6Y4CBM00 | GPU-bd87759f… | 6/6 pass | 9m 17s | 175.1k / 207.3k |
+
+**Notes.**
+- **Throughput is not a benchmark.** The robots have no controller and fall passively, so the world-steps/s numbers say nothing about training speed.
+- **Most of the ~10 min is Warp compile.** Mesh-collision (CCD) kernels take 40–50 s each on a fresh session, and the kernel cache is lost when the session is released.
+- **The first attempt failed** (runs ff88658e…, 6a115e22…, 64b75591…). It raised `RuntimeError: Failed to allocate 21474836480 bytes on device 'cuda:0'`. Cause: I passed per-world contact and constraint buffer sizes multiplied by nworld. Fixed in `src/xembody/smoke.py`.
+
+## Phase 0: joint map (2026-12-21)
+
+### Run details
+- **Commit:** none (uncommitted working tree).
+- **Commands:**
+  - `uv run python scripts/derive_joint_map.py` (seed 0, n=2000)
+  - `uv run pytest -q -s`
+  - `uv run python scripts/render_poses.py`
+- **Models:**
+  - G1: `unitree_mujoco@1eb6642` `g1_29dof.xml`
+  - K1: `booster_assets@12a9751` `K1_22dof.xml`
+- **Raw outputs:**
+  - `experiments/phase0_jointmap/derivation.json`
+  - `experiments/phase0_jointmap/pytest_output.txt`
+  - `experiments/phase0_renders/pose_metrics.json`
+
+### Robot facts (re-verified from the models)
+| | G1 | K1 |
+|---|---|---|
+| Hinge joints | 29 (waist roll and pitch present; wrist pitch and yaw present) | 22 |
+| Mass | 35.112 kg | 19.666 kg |
+| Hip-pitch to ankle-pitch length | 0.636 m | 0.437 m |
+
+Full per-joint table: `docs/joint_table.md`.
+
+### Axis misalignment, shared joints (at the matched pose)
+| Joint | Axis error |
+|---|---|
+| hip roll, hip yaw | 10.0° |
+| shoulder pitch | 16.0° |
+| elbow | 6.6° |
+| upper-arm twist | 1.9° |
+| shoulder roll | 0.0° |
+| hip pitch, knee, ankle | 0.0° |
+
+### Mapping error on random poses (seed 0, n=2000 per mode, per side, degrees)
+**Mode: intersection.** Shared slots are sampled uniformly over the range both robots can reach, and G1-only joints are held at 0. No clipping occurs. This mode measures the error of the joint-by-joint map alone.
+
+| Measure | Mean | p95 | Max |
+|---|---|---|---|
+| upper-arm direction | 15.6 | 33.4 | 36.7 |
+| forearm direction | 16.0 | 33.8 | 40.4 |
+| shoulder→hand* | 20.5 | 40.2 | 62.8 |
+| foot forward axis | 6.3 | 11.9 | 13.9 |
+| foot up axis | 6.5 | 12.4 | 14.0 |
+| hip→sole* | 9.2 | 19.3 | 25.2 |
+
+\* These also depend on limb proportions, so they are not pure map error.
+
+**Mode: full G1 range.** G1 poses are sampled uniformly over the G1 limits and K1 is clipped. 99.9% of samples clip at least one K1 joint, and the mean errors are 35–41°. This mostly measures the limit mismatch and is not a realistic pose distribution.
+
+### Five reference poses (degrees; worst of the two sides)
+| Pose | Upper arm | Forearm | Foot forward | Foot up | Shoulder→hand* | Hip→sole* |
+|---|---|---|---|---|---|---|
+| p1 neutral stand (SONIC G1 default) | 4.6 | 0.2 | 0.0 | 0.0 | 9.2 | 6.4 |
+| p2 T-pose | 4.9 | 8.2 | 0.0 | 0.0 | 3.7 | 4.6 |
+| p3 reach forward, half squat | 11.7 | 18.2 | 0.0 | 0.0 | 27.0 | 8.5 |
+| p4 deep squat, arms overhead | 31.7 | 38.7 | 0.0 | 0.0 | 40.8 | 18.5 |
+| p5 asymmetric lunge and twist | 27.5 | 30.8 | 1.9 | 4.6 | 33.5 | 8.8 |
+
+### +0.1 rad per shared slot
+Every shared joint moves its limb the same way on both robots. Cosines are measured at q=0 and at the SONIC default pose.
+- Tip-displacement cosine: ≥ 0.953 at q=0 and ≥ 0.988 at the default pose.
+- Distal-body rotation cosine: ≥ 0.961.
+- The lowest values are on shoulder pitch, from its 16° axis tilt.
+
+### Tests
+21 passed (`uv run pytest -q -s`, 1.6 s, macOS CPU, torch 2.16.0). Left/right mirror error: G1 0.01 mm, K1 0.00 mm over 64 poses.
+
+### Limitations
+- **Arms far from the default pose map poorly.** The joint-by-joint map has up to about 32° upper-arm error with the arms raised high forward or overhead. The cause is G1's 16°-tilted shoulder pitch axis: G1 hands converge toward the midline and K1's do not (visible in renders p3 and p4). A fixed per-joint sign and offset cannot remove this. Motion data should be retargeted with IK (GMR) rather than mapped joint by joint.
+- **Hip roll and yaw differ by 10°.** Foot-axis error stays under 14°.
+- **Bounds in `test_reference_pose_directions` are loose.** Each bound is 2 × the sum of axis errors along the chain + 2°, e.g. 42° for the foot axes against an observed maximum of 4.6°. The test catches sign or offset bugs, not small regressions; the printed numbers are the real result.
+- **Clipping is common.** Uniform slot vectors in (−4, 4) always clip on both robots. Clipping is applied silently in `from_slots(clip=True)`; callers that care must compare with `clip=False`.
+- **Joint-map tests run on CPU MuJoCo 3.11.0 only.** The Isaac Lab orders are checked against upstream index arrays, not against a live Isaac Lab articulation.
+
+### Re-run on G1 rev_1_0 (2026-12-22)
+The canonical G1 changed from the deprecated unitree_mujoco `g1_29dof.xml` to unitree_ros `g1_29dof_rev_1_0.xml`@743b282, because our unit reports mode_machine 5.
+- `scripts/derive_joint_map.py`: axis errors and random-pose errors are unchanged (upper arm 15.6/33.4/36.7°, forearm 16.0/33.8/40.4°, foot 6.3/11.9/13.9°).
+- `uv run pytest -q`: 21 passed.
+- `scripts/render_poses.py`: renders re-made and inspected; the poses match the approved set.
+- **rev_1_0 vs mjlab `g1.xml`:** identical body masses, poses and inertias, and identical joint axes, ranges, armature, damping and friction (all within 1e-5). They differ only in sites, sensors and collision geometry (mjlab: capsule foot pads and primitive shapes; Unitree: 4 sphere points per foot and mesh links).
+
+## Phase 0: stock policies in simulation (2026-12-21)
+
+### K1: SONIC-K1 v1.0, released ONNX
+- **Weights:** HF `Kyry10/sonic-k1` @2464d19a531e9de2937477790552a415ff6c09bb, files `onnx/policy_g1.onnx` and `k1_plant.json`. CC BY-NC 4.0. Stored in `checkpoints/` (git-ignored).
+- **Command:**
+  ```
+  uv run --no-project --with mujoco==3.11.0 --with onnxruntime --with "imageio[ffmpeg]" --with numpy --with pillow \
+      python third_party/sonic-k1/gear_sonic/scripts/play_k1.py --checkpoint $PWD/checkpoints/sonic-k1 \
+      --record experiments/phase0_stock_k1/sonic_k1_samples.mp4 --size 640x360
+  ```
+- **Setup:** sonic-k1 @c586416, macOS CPU, onnxruntime. 5 ms physics, 50 Hz policy, deterministic, no seed.
+- **Result:** 10/10 sample clips finished with no fall (82.3 s of motion in total).
+- **Outputs:** video `experiments/phase0_stock_k1/sonic_k1_samples.mp4`; one frame per clip in `experiments/phase0_stock_k1/frames.png`, all inspected.
+- **Limitations:**
+  - "No fall" only means the root stayed above 0.25 m. Tracking error was not measured.
+  - The sample clips are SONIC-K1's own recorded output on held-out clips, so they are easy references for it. This shows the policy runs; it is not a benchmark.
+  - Sim is MuJoCo with the sonic-k1 `k1.xml` (booster_assets minus the cameras) and nominal conditions: no added latency or noise.
+
+### G1: SONIC, official sim2sim stack
+- **Weights:** HF `nvidia/GEAR-SONIC` @6733128a3d8a523b1418b06bca3cdf61c8b0987f: `model_encoder.onnx`, `model_decoder.onnx`, `observation_config.yaml`, `planner_sonic.onnx`. NVIDIA Open Model License. Not stored in the repo.
+- **Stack:** GR00T-WholeBodyControl @1e1ec4f. The C++ `g1_deploy_onnx_ref` (TensorRT 10.13.3.9, CUDA 12.9, onnxruntime 1.16.3) talks over loopback DDS to `run_sim_loop`'s MuJoCo sim (`.venv_sim`, mujoco 4.2.0). Sim mode only; no robot interface.
+- **Where:** Antioch session ses-52W725XFRY3NA9YWXDY4FV1KBW, service `sonic_g1`, 1× RTX PRO 6000 Blackwell. Runs g1run2 and g1run3 used a toolchain built interactively in that session. **Reproduction check, g1run4:** `Dockerfile.sonic_g1` was rebuilt from scratch (revision rev-3c34b1ce…, session ses-634A1QMPTENF3HHPQAEV79F8MH, GPU-22f6b3a0) and the `lower` run repeated.
+- **Command** (in the session):
+  ```
+  bash scripts/sonic_g1_sim/run_sim2sim.sh /tmp/g1run2 instant   # run2
+  bash scripts/sonic_g1_sim/run_sim2sim.sh /tmp/g1run3 lower     # run3
+  /opt/gr00t/.venv_sim/bin/python scripts/sonic_g1_sim/analyze_run.py experiments/phase0_stock_g1/g1runN
+  ```
+  This follows the documented quickstart flow:
+  1. `]` starts control.
+  2. The elastic band is released (viewer key 9).
+  3. Each of the 13 bundled reference clips is played with `T` and advanced with `N`.
+  4. `O` stops control.
+
+  The keys are sent with `tmux send-keys`, and the sim runs headless (`headless_sim.py`, which wraps upstream `run_sim_loop`).
+- **Setup:** 200 Hz sim and 50 Hz policy. Deterministic, no seed. Policy inference took about 0.08 ms, and LowState age was 1–6 ms.
+
+| Run | Band release | Fall at release | Clips without fall | Pelvis z range during clips |
+|---|---|---|---|---|
+| g1run2 | instant (documented key 9) | yes: 1 reset, min z 0.266 m | 13/13 | 0.449–0.743 m |
+| g1run3 | lowered 0.25 m over 2.5 s, then released | no: min z 0.762 m | 13/13 | 0.448–0.743 m |
+| g1run4 (rebuilt image) | lowered, as in g1run3 | no: min z 0.770 m | 13/13 | 0.449–0.744 m |
+
+- **Instant release.** The band holds G1 slightly above the floor. On instant release, the pelvis was below 0.5 m within 0.4 s and G1 fell, and the sim auto-reset it. Once it was standing, all clips ran with no fall. g1run1 (harness bugs, discarded) showed the same fall on release.
+- **Rebuilt image reproduces g1run3.** Every clip's min and mean pelvis z is within 8 mm of g1run3, and the frames look the same. The residual differences come from wall-clock timing between the two processes.
+- **After stop.** Each run had 1 reset after `O` (stop). This is expected: the policy goes passive and the robot drops.
+- **Visual check.** One mid-clip frame per clip is in `experiments/phase0_stock_g1/g1run{2,3}/clip_frames.png`, and I inspected them. The one-leg hop, lunges, squat, kick and macarena arms are all visible and the robot is upright. The two runs' frames look the same, as expected from a deterministic policy on the same clips.
+- **Outputs:** `experiments/phase0_stock_g1/g1run{2,3,4}/`, containing `sim.mp4`, `sim_log.csv`, `events.csv`, `deploy.log` and `summary.json`.
+- **Limitations:**
+  - "No fall" means upstream's sim did not fire its fall reset (pelvis z < 0.2 m). Clip minimum pelvis heights are above 0.44 m. Tracking error was not measured.
+  - The sim ran at 0.965× real time against a wall-clock policy, which is upstream `run_sim_loop`'s own rate with or without rendering. The policy therefore saw slightly slow physics.
+  - The "lower" band mode deviates from the documented flow. I added it to separate a release artefact from the policy itself.
+  - mujoco 4.2.0 in `.venv_sim` comes from upstream's install script and is unpinned. It differs from the project's 3.11.0.
+  - `headless_sim.py`, `run_sim2sim.sh` and `analyze_run.py` are my harness, not upstream code.
+  - The 13 clips are the upstream example references, which are not held out.
+
+## Hardware: G1 passive sensor capture (2026-12-22)
+This is a read-only `rt/lowstate` subscription that Parth ran on the robot PC. No commands were sent. The robot was lying down in damping. Raw summary: `experiments/hw_g1_lowstate_20261222/summary.txt`.
+- **Identity:** `mode_machine` 5 (`g1_29dof_rev_1_0`), `mode_pr` 0. 29 motor slots report (0–28), which confirms 29 DoF.
+- **IMU conventions:**
+  - The quaternion is ordered w,x,y,z. Lying down it reads [0.707, 0.013, 0.708, −0.005], a 90° pitch.
+  - The accelerometer reports specific force: +g along body-up (here −x, −9.81). This is consistent with the quaternion.
+  - The `rpy` field is gimbal-locked at 90° pitch, so deploy code must use the quaternion.
+- **Noise at rest:**
+
+  | Signal | Measured at rest | Training noise |
+  |---|---|---|
+  | Gyro | std 0.004 rad/s, bias ≈ 0.003 rad/s | U(±0.2) |
+  | Encoder q | std 1e-5 rad | U(±0.01) |
+  | dq | std 0.003–0.019 rad/s | U(±1.5) |
+
+  The training noise is kept unchanged. It is identical for both robots, and these numbers are at rest only.
+- **Timing:** 1042 Hz, with arrival interval median 0.94 ms and p99 1.9 ms. One gap reached 40.4 ms in 10 s, which is the top of the 0–40 ms delay range used in training.
+- **Motor temperatures:** 32–42 °C.
+- **Limitations:** this was one 10 s capture at rest. Noise under load or while walking was not measured, and gyro sign conventions could not be checked at rest.
+

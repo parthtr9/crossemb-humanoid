@@ -1,0 +1,29 @@
+[project]
+name = "crossemb-humanoid"
+version = "0.1.0"
+requires-python = ">=3.12, <3.13"
+dependencies = [
+    "antioch-sim>=0.5.0",
+    "mujoco==3.11.0",
+    "numpy>=2.5.5",
+    "pillow>=13.0.0",
+    "pytest>=9.2.0",
+    "pyyaml>=6.0.5",
+]
+
+[dependency-groups]
+dev = [
+    "scipy>=1.18.1",
+    "torch==2.11.0",
+]
+train = [
+    "mjlab",
+    "rsl-rl-lib==5.5.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.uv.sources]
+mjlab = { git = "https://github.com/mujocolab/mjlab", rev = "b517e0c489139e7fcee95702cfb2b01931264985" }

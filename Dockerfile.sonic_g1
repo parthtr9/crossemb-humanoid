@@ -1,0 +1,46 @@
+# G1 SONIC sim2sim (official stack), SIMULATION ONLY. Mirrors the interactive bring-up in session
+# ses-52W725XFRY3NA9YWXDY4FV1KBW (2026-12-21). Weights are NOT baked in: run_sim2sim.sh fetches them.
+FROM antioch-engine/base
+
+ENV ANTIOCH_PROJECT_DIR=/workspace/project
+WORKDIR /workspace/project
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      git git-lfs build-essential cmake clang wget curl ca-certificates gnupg pkg-config tmux \
+      libegl1 libgl1 libglfw3 libosmesa6 \
+ && rm -rf /var/lib/apt/lists/* && git lfs install --system
+
+# GR00T-WholeBodyControl @1e1ec4f, LFS only for what sim2sim needs on x86_64.
+RUN git clone -q --filter=blob:none https://github.com/NVlabs/GR00T-WholeBodyControl.git /opt/gr00t \
+      --no-checkout && cd /opt/gr00t \
+ && GIT_LFS_SKIP_SMUDGE=1 git checkout -q 1e1ec4f5f27e6c3e03048f693bd7c60cce04afda \
+ && git lfs pull --include="gear_sonic_deploy/thirdparty/unitree_sdk2/lib/x86_64/**,gear_sonic_deploy/thirdparty/unitree_sdk2/thirdparty/lib/x86_64/**,external_dependencies/unitree_sdk2_python/unitree_sdk2py/utils/lib/crc_amd64.so,gear_sonic/data/robot_model/model_data/g1/**"
+
+# Reference motions for the sim2sim demo (LFS).
+RUN cd /opt/gr00t && git lfs pull --include="gear_sonic_deploy/reference/example/**"
+
+# CUDA 12.9 build tools + TensorRT 10.13.3.9 (the version GR00T requires), from NVIDIA's apt repo.
+RUN cd /tmp && wget -q https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb \
+ && dpkg -i cuda-keyring_1.1-1_all.deb && rm cuda-keyring_1.1-1_all.deb && apt-get update \
+ && V=10.13.3.9-1+cuda12.9 && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+      cuda-minimal-build-12-9 sudo \
+      libnvinfer10=$V libnvinfer-dev=$V libnvinfer-headers-dev=$V \
+      libnvinfer-plugin10=$V libnvinfer-plugin-dev=$V libnvinfer-headers-plugin-dev=$V \
+      libnvonnxparsers10=$V libnvonnxparsers-dev=$V \
+ && rm -rf /var/lib/apt/lists/* \
+ && mkdir -p /opt/TensorRT && ln -sfn /usr/include/x86_64-linux-gnu /opt/TensorRT/include \
+ && ln -sfn /usr/lib/x86_64-linux-gnu /opt/TensorRT/lib
+
+ENV TensorRT_ROOT=/opt/TensorRT CUDA_HOME=/usr/local/cuda-12.9
+
+# g1_deploy: upstream deps script (onnxruntime 1.16.3, just) then build.
+# setup_env.sh is bash-only, so run this step in bash (Docker RUN defaults to /bin/sh = dash).
+RUN bash -c 'cd /opt/gr00t/gear_sonic_deploy \
+ && export PATH=/usr/local/cuda-12.9/bin:$PATH DEBIAN_FRONTEND=noninteractive \
+ && bash scripts/install_deps.sh && { source scripts/setup_env.sh || true; } && just build'
+
+# MuJoCo sim venv (.venv_sim). The base image's UV_* vars would install into system Python; unset them.
+RUN cd /opt/gr00t && env -u UV_PYTHON -u UV_SYSTEM_PYTHON -u UV_BREAK_SYSTEM_PACKAGES -u PYTHONPATH \
+      bash install_scripts/install_mujoco_sim.sh \
+ && env -u UV_PYTHON -u UV_SYSTEM_PYTHON -u UV_BREAK_SYSTEM_PACKAGES \
+      uv pip install --python /opt/gr00t/.venv_sim/bin/python pillow "imageio[ffmpeg]"
