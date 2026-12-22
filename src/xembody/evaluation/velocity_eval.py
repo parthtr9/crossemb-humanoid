@@ -36,7 +36,13 @@ def eval_cfg(robot: str, delay_steps: int):
 
     from xembody.envs.velocity import make_cfg
 
-    cfg = make_cfg(robot, play=True)
+    return apply_eval_overrides(make_cfg(robot, play=True), delay_steps)
+
+
+def apply_eval_overrides(cfg, delay_steps: int):
+    """Fixed commands (set by the eval loop) and a fixed actuator delay. Also used for stock mjlab tasks."""
+    import dataclasses
+
     tw = cfg.commands["twist"]
     tw.resampling_time_range = (1e9, 1e9)
     tw.rel_standing_envs = tw.rel_heading_envs = tw.rel_forward_envs = 0.0
@@ -50,17 +56,20 @@ def eval_cfg(robot: str, delay_steps: int):
 
 
 @torch.no_grad()
-def evaluate(robot: str, policy, num_envs: int, device: str, seed: int, delay_ms: float) -> dict:
+def evaluate(robot: str, policy, num_envs: int, device: str, seed: int, delay_ms: float, cfg=None, wrap=None) -> dict:
+    """`cfg`/`wrap` default to our slot-space task; pass a stock task cfg (already through
+    `apply_eval_overrides`) and its VecEnv wrapper to score a stock policy with the same protocol."""
     from mjlab.envs import ManagerBasedRlEnv
 
     from xembody.envs import robots_mjlab as rm
     from xembody.envs.wrappers import MaskedVecEnv
 
     delay_steps = int(round(delay_ms / 5.0))  # 200 Hz physics
-    cfg = eval_cfg(robot, delay_steps)
+    cfg = cfg if cfg is not None else eval_cfg(robot, delay_steps)
     cfg.scene.num_envs = num_envs
     cfg.seed = seed
-    env = MaskedVecEnv(ManagerBasedRlEnv(cfg=cfg, device=device), robot=robot)
+    wrap = wrap or (lambda e: MaskedVecEnv(e, robot=robot))
+    env = wrap(ManagerBasedRlEnv(cfg=cfg, device=device))
     u = env.unwrapped
     tw = u.command_manager.get_term("twist")
     cmds = torch.as_tensor(command_set(robot), device=device)

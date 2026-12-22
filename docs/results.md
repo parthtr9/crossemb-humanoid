@@ -184,3 +184,27 @@ This is a read-only `rt/lowstate` subscription that Parth ran on the robot PC. N
 - **Motor temperatures:** 32–42 °C.
 - **Limitations:** this was one 10 s capture at rest. Noise under load or while walking was not measured, and gyro sign conventions could not be checked at rest.
 
+
+## Phase 1: velocity policies, first wave (seed 0) — 2026-12-22
+Training code `aff3716` (verified by `src_sha256` 48c4dc6d… in each `run.json`). Image revision rev-6e84e6e6…, 1× RTX PRO 6000 per run. 30,000 PPO iterations, 4096 envs per robot, seed 0. Checkpoint: the last one (`model_29999.pt` / `policy.onnx`); no checkpoint selection.
+
+Eval code `9f00cf2`. Held-out commands: 56 uniform plus 8 standing (seed 7), 2 s settle and 10 s hold. lin_err = mean |v_xy − cmd_xy| / speed scale (m/s, G1 units). A fall scores |cmd| for the rest of the window.
+- mjlab (train sim): 1024 envs, eval seed 10000. `PYTHONPATH=src python scripts/eval_velocity.py --run-dir outputs/<run> --robots <r>` (on the session).
+- CPU MuJoCo (test sim, canonical files): 64 episodes. `PYTHONPATH=src uv run python scripts/eval_velocity_mujoco.py --run-dir experiments/<run> --robots <r>`.
+
+| Method | Run | Robot | Sim | lin_err 0 / 20 / 40 ms | yaw_err 20 ms | Fall rate 0 / 20 / 40 ms | Torque sat 20 ms |
+|---|---|---|---|---|---|---|---|
+| V1 | p1_v1_g1_s0 | G1 | mjlab | 0.107 / 0.102 / 0.112 | 0.197 | 0 / 0 / 0.001 | 0.000 |
+| V1 | p1_v1_g1_s0 | G1 | MuJoCo | 0.115 / 0.102 / 0.108 | 0.181 | 0 / 0 / 0 | 0.000 |
+| V1 | p1_v1_k1_s0 | K1 | mjlab | 0.105 / 0.118 / 0.144 | 0.093 | 0 / 0 / 0.001 | 0.003 |
+| V1 | p1_v1_k1_s0 | K1 | MuJoCo | 0.098 / 0.117 / 0.146 | 0.085 | 0 / 0 / 0 | 0.003 |
+| V2 | p1_v1_g1_s0 on K1 | K1 | mjlab | 0.547 / 0.547 / 0.547 | 0.462 | 0.996 / 1.0 / 0.999 | — |
+| V2 | p1_v1_g1_s0 on K1 | K1 | MuJoCo | 0.547 / 0.547 / 0.547 | 0.462 | 0 / 1.0 / 0 | — |
+
+- **Training time:** V1-G1 0.79 s/iter (6.6 h), V1-K1 0.74 s/iter (6.2 h), plus 1–10 min env build. Each run is 2.95e9 env steps.
+- **V2 fails zero-shot.** In mjlab it falls in nearly every episode. In MuJoCo it either freezes in place without falling (0 and 40 ms) or falls within 2 s (20 ms). Either way lin_err equals |cmd|, so it never tracks.
+- **The two sims agree on V1 within 0.01 m/s**, and standing error is at most 0.004 m/s in both. For K1 the two sims share the official geometry; only contacts, solver and timestep differ.
+- **Limitations:**
+  - One seed only.
+  - The MuJoCo test sim uses no domain randomization and starts every episode from the same state, so it has no between-episode randomness apart from the command.
+  - The stock-task baseline sanity check (mjlab G1, booster K1) has not run yet.
