@@ -208,3 +208,49 @@ Eval code `9f00cf2`. Held-out commands: 56 uniform plus 8 standing (seed 7), 2 s
   - One seed only.
   - The MuJoCo test sim uses no domain randomization and starts every episode from the same state, so it has no between-episode randomness apart from the command.
   - The stock-task baseline sanity check (mjlab G1, booster K1) has not run yet.
+
+### V3 (one shared MLP), seed 0
+Run `p1_v3_joint_s0`. Training code `aff3716` (src_sha256 48c4dc6d…), 30,000 iterations, 4096 envs per robot (8192 total), 1.26 s/iter (10.5 h). Same eval commands as above.
+
+| Robot | Sim | lin_err 0 / 20 / 40 ms | yaw_err 20 ms | Fall rate 0 / 20 / 40 ms | Torque sat 20 ms |
+|---|---|---|---|---|---|
+| G1 | mjlab | 0.119 / 0.109 / 0.112 | 0.224 | 0 / 0 / 0.001 | 0.000 |
+| G1 | MuJoCo | 0.122 / 0.105 / 0.106 | 0.213 | 0 / 0 / 0 | 0.000 |
+| K1 | mjlab | 0.111 / 0.126 / 0.152 | 0.094 | 0 / 0 / 0 | 0.003 |
+| K1 | MuJoCo | 0.106 / 0.127 / 0.157 | 0.090 | 0 / 0 / 0 | 0.003 |
+
+**Gate metric (lin_err ratio V3 / V1, seed 0 only):**
+
+| Robot | Sim | 0 ms | 20 ms (gate) | 40 ms |
+|---|---|---|---|---|
+| G1 | mjlab | 1.115 | **1.067** | 0.998 |
+| K1 | mjlab | 1.054 | **1.066** | 1.057 |
+| G1 | MuJoCo | 1.063 | 1.023 | 0.981 |
+| K1 | MuJoCo | 1.082 | 1.085 | 1.074 |
+
+V3 is within 15% of V1 on both robots, in both sims, at every delay, for seed 0. **This is not a gate result.** The benchmark rules need 3 seeds, and the gate decision is Parth's. V3 costs 10.5 GPU-h for both robots; the two V1 runs together cost 12.8 GPU-h.
+
+### V6 (V1-G1 fine-tuned on K1), seed 0
+Run `p1_v6_k1_s0`. Code `8b92e49` (src_sha256 24c8b9db…). Initialized from `p1_v1_g1_s0/model_29999.pt` (actor, critic and normalizer, with the 70 G1-constant normalizer dims aligned; see decisions). 6,000 iterations on K1 at 4096 envs, 0.65 s/iter: **1.09 GPU-h adaptation, plus 6.6 GPU-h of G1 pretraining (stated separately).**
+
+| Robot | Sim | lin_err 0 / 20 / 40 ms | yaw_err 20 ms | Fall rate | Torque sat 20 ms |
+|---|---|---|---|---|---|
+| K1 | mjlab | 0.114 / 0.124 / 0.147 | 0.097 | 0 / 0 / 0 | 0.003 |
+| K1 | MuJoCo | 0.107 / 0.125 / 0.152 | 0.094 | 0 / 0 / 0 | 0.003 |
+
+- V6 / V1-K1 at 20 ms: 1.055 (mjlab), 1.064 (MuJoCo). That compares V6's 6k K1 iterations with V1-K1's 30k.
+- **The equal-budget comparison (V1-K1 at 6k iterations) is still pending.** It comes from the learning-curve evals.
+
+### V2 diagnostic: G1 policy on K1 with the V6 normalizer alignment, no training
+`PYTHONPATH=src uv run python scripts/eval_velocity.py --run-dir experiments/p1_v1_g1_s0 --robots k1 --num-envs 64 --device cpu --align-normalizer` (CPU, 64 envs, not the 1024-env GPU protocol).
+
+| Delay | lin_err | Fall rate |
+|---|---|---|
+| 0 ms | 0.542 | 0.33 |
+| 20 ms | 0.537 | 0.36 |
+| 40 ms | 0.547 | 0.41 |
+
+- Falls drop from about 100% to about 35%, but the policy still does not track: lin_err ≈ |cmd|. The normalizer blow-up explains part of V2's falls, not its failure to transfer.
+
+### Eval refactor check
+`apply_eval_overrides` was split out in `8e69846`. Re-running the V1-K1 mjlab eval afterwards reproduces lin_err to 1e-5 at all delays (`experiments/p1_v1_k1_s0/eval_mjlab_recheck.json`).

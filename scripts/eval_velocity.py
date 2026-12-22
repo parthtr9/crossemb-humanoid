@@ -2,7 +2,7 @@
 
   python scripts/eval_velocity.py --run-dir outputs/p1_v1_g1_s0 --robots g1,k1 --out eval_mjlab.json
 
-Uses the final checkpoint in --run-dir (never a selected one). Eval seed 10_000 + training seed.
+Uses the final checkpoint in --run-dir by default; --checkpoint picks a fixed-budget point (learning curves, equal-budget comparisons), never a best-on-eval one. Eval seed 10_000 + training seed.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ def last_ckpt(run_dir: Path) -> Path:
     return cks[-1]
 
 
-def load_policy(run_dir: Path, robot: str, device: str):
+def load_policy(run_dir: Path, robot: str, device: str, align_normalizer: bool = False, checkpoint: str | None = None):
     """Rebuild the runner on a tiny env of `robot` and load the actor (slot space: any robot works)."""
     from mjlab.rl.runner import MjlabOnPolicyRunner
 
@@ -29,8 +29,12 @@ def load_policy(run_dir: Path, robot: str, device: str):
     a = argparse.Namespace(**meta["args"])
     env = build_env([robot], 2, device, seed=0)
     runner = MjlabOnPolicyRunner(env, agent_cfg(a), None, device)
-    ck = last_ckpt(run_dir)
+    ck = run_dir / checkpoint if checkpoint else last_ckpt(run_dir)
     runner.load(str(ck), load_cfg={"actor": True}, map_location=device)
+    if align_normalizer:  # diagnostic only (V2-aligned): same normalizer fix V6 uses before fine-tuning
+        from xembody.training.train_velocity import align_constant_normalizer_dims
+
+        print("normalizer aligned dims:", align_constant_normalizer_dims(runner, env))
     policy = runner.get_inference_policy(device)
     env.close()
     return policy, ck, meta
@@ -44,6 +48,10 @@ def main() -> None:
     ap.add_argument("--num-envs", type=int, default=1024)
     ap.add_argument("--device", default="cuda:0")
     ap.add_argument("--out", default="eval_mjlab.json")
+    ap.add_argument("--checkpoint", default=None,
+                    help="fixed-budget point, e.g. model_6000.pt (learning curves / equal budget); default: last")
+    ap.add_argument("--align-normalizer", action="store_true",
+                    help="diagnostic: reset source-constant normalizer dims on the eval robot (as V6 does)")
     args = ap.parse_args()
 
     from xembody.evaluation.velocity_eval import evaluate
@@ -51,7 +59,7 @@ def main() -> None:
     run_dir = Path(args.run_dir)
     results = []
     for robot in args.robots.split(","):
-        policy, ck, meta = load_policy(run_dir, robot, args.device)
+        policy, ck, meta = load_policy(run_dir, robot, args.device, args.align_normalizer, args.checkpoint)
         seed = 10_000 + int(meta["args"]["seed"])
         for d in (float(x) for x in args.delays_ms.split(",")):
             r = evaluate(robot, policy, args.num_envs, args.device, seed, d)
