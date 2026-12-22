@@ -41,3 +41,26 @@ def test_kl_ignores_masked_dims():
     old = (mean.detach() + 5.0 * (1 - mask), std.detach())  # differ only on masked dims
     kl = m.get_kl_divergence(old, (mean.detach(), std.detach()))
     assert torch.allclose(kl, torch.zeros_like(kl), atol=1e-6)
+
+
+def test_align_constant_normalizer_dims():
+    """V6 transfer: source-constant dims get std 1 centred on the target; other dims keep source stats."""
+    from types import SimpleNamespace
+
+    from rsl_rl.modules import EmpiricalNormalization
+
+    from xembody.training.train_velocity import align_constant_normalizer_dims
+
+    nrm = EmpiricalNormalization(4)
+    nrm._mean[:] = torch.tensor([[0.5, 0.0, 2.0, 0.0]])
+    nrm._var[:] = torch.tensor([[4.0, 0.0, 1.0, 0.0]])
+    nrm._std[:] = nrm._var.sqrt()
+    x = torch.tensor([[1.0, 0.7, 3.0, 0.1], [2.0, 0.7, 1.0, -0.1]])  # dim1 constant, dim3 varies
+    runner = SimpleNamespace(alg=SimpleNamespace(actor=SimpleNamespace(obs_normalizer=nrm),
+                                                 critic=SimpleNamespace()))
+    env = SimpleNamespace(get_observations=lambda: {"actor": x, "critic": x})
+    rep = align_constant_normalizer_dims(runner, env)
+    assert rep["actor"] == {"source_constant": 2, "varying_on_target": 1}
+    assert torch.allclose(nrm._mean, torch.tensor([[0.5, 0.7, 2.0, 0.0]]))
+    assert torch.allclose(nrm._std, torch.tensor([[2.0, 1.0, 1.0, 1.0]]))
+    assert torch.allclose(nrm(x)[:, 1], torch.zeros(2))  # target-constant dim -> exactly 0

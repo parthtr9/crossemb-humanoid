@@ -70,6 +70,33 @@ def agent_cfg(args) -> dict:
     return dataclasses.asdict(cfg)
 
 
+def align_constant_normalizer_dims(runner, env) -> dict:
+    """Transfer runs (V6): on obs dims the source run saw as constant (normalizer std == 0: joint mask,
+    body descriptor, and the target's extra joints, e.g. K1 head pos/vel/action), reset the normalizer
+    to its initial scale (std 1) centred on the target batch mean. Target-constant dims (mask,
+    descriptor) then normalize to exactly 0, as during source training; target-only joints enter at
+    their raw scale. All other dims keep the source statistics. Without this, (x - mean) / (0 + 0.01)
+    turns K1's mask and descriptor into inputs of 40-100 and the rollout diverges to NaN."""
+    import torch
+
+    obs = env.get_observations()
+    report = {}
+    for name, model, group in (("actor", runner.alg.actor, "actor"), ("critic", runner.alg.critic, "critic")):
+        nrm = getattr(model, "obs_normalizer", None)
+        if nrm is None or not hasattr(nrm, "_std"):
+            continue
+        x = obs[group]
+        const = nrm._std[0] == 0
+        varying = const & (x.var(0) > 1e-10)
+        with torch.no_grad():
+            nrm._mean[0, const] = x[:, const].mean(0)
+            nrm._std[0, const] = 1.0
+            if hasattr(nrm, "_var"):
+                nrm._var[0, const] = 1.0
+        report[name] = {"source_constant": int(const.sum()), "varying_on_target": int(varying.sum())}
+    return report
+
+
 def export_onnx(runner, out: Path, robots: list[str], policy: str) -> None:
     """policy.onnx for the shared MLP; policy_<robot>.onnx per routed branch for encdec (V4)."""
     if policy != "encdec":
@@ -125,6 +152,8 @@ def main(argv=None) -> None:
     if args.init_ckpt:
         runner.load(args.init_ckpt, load_cfg={"actor": True, "critic": True}, map_location=args.device)
         runner.current_learning_iteration = 0
+        meta["normalizer_aligned_dims"] = align_constant_normalizer_dims(runner, env)
+        print("normalizer aligned dims:", meta["normalizer_aligned_dims"])
     t1 = time.time()
     runner.learn(num_learning_iterations=args.iters, init_at_random_ep_len=True)
     t_train = time.time() - t1
