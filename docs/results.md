@@ -254,3 +254,96 @@ Run `p1_v6_k1_s0`. Code `8b92e49` (src_sha256 24c8b9db…). Initialized from `p1
 
 ### Eval refactor check
 `apply_eval_overrides` was split out in `8e69846`. Re-running the V1-K1 mjlab eval afterwards reproduces lin_err to 1e-5 at all delays (`experiments/p1_v1_k1_s0/eval_mjlab_recheck.json`).
+
+### Baseline sanity check: stock mjlab G1 velocity task, seed 0
+Run `p1_stock_g1_s0`. Task `Mjlab-Velocity-Flat-Unitree-G1` (mjlab 1.6.0, unmodified), 30,000 iterations, 4096 envs, agent and env seed 0. Training started 18:49 UTC and ended about 00:12 UTC, so roughly 5.4 GPU-h. Queued from code `8b92e49`; the stock task does not use our code.
+Eval (code `cedca1a`, eval seed 10000, 1024 envs, Phase 1 command set):
+`PYTHONPATH=src python scripts/eval_stock_velocity.py --task Mjlab-Velocity-Flat-Unitree-G1 --robot g1 --checkpoint outputs/p1_stock_g1_s0/logs/rsl_rl/g1_velocity/2026-12-22_18-49-03/model_29999.pt --out outputs/p1_stock_g1_s0/eval_mjlab.json`
+
+| Run | lin_err 0 / 20 / 40 ms | Fall rate 0 / 20 / 40 ms |
+|---|---|---|
+| stock G1 | 0.095 / **0.089** / 0.338 | 0 / 0 / 0.205 |
+| V1-G1 (ours) | 0.107 / **0.102** / 0.112 | 0 / 0 / 0.001 |
+
+- **V1-G1 / stock at 20 ms: 1.148.** V1 is about 15% worse at 0 and 20 ms. At 40 ms it is far better, because stock trains without action delay.
+- **Untested explanation:** stock's actor observes `base_lin_vel` (`mjlab/tasks/velocity/velocity_env_cfg.py:77`), but ours does not. AGENTS lists the actor inputs, and lin vel is not one of them. Stock also differs in other ways:
+  - no delay or gain DR
+  - a vx curriculum
+  - wz trained only in ±0.5
+- Stock yaw error is not comparable, because our command set uses wz up to 1.0.
+- The plan says to stop and report if V1 is "clearly worse" than stock. This is reported to Parth for a decision. **Seeds 1 and 2 are on hold until then.**
+
+### V4 (per-robot encoder/decoder, shared trunk) and V5 (V3 + body randomization), seed 0
+Runs `p1_v4_joint_s0` and `p1_v5_joint_s0`. Training code `9f00cf2` (src_sha256 f3649a02…). B = 30,000 iterations, 4096 envs per robot.
+- V4: 1.27 s/iter, 10.9 GPU-h.
+- V5: 1.39 s/iter, 11.0 GPU-h.
+
+Evals use code `cedca1a`:
+- mjlab: eval seed 10000, 1024 envs, nominal bodies (V5's body randomization is off at eval).
+- MuJoCo: 64 episodes.
+
+Commands:
+- `PYTHONPATH=src python scripts/eval_velocity.py --run-dir outputs/<id> --robots g1,k1` (on the session)
+- `PYTHONPATH=src uv run python scripts/eval_velocity_mujoco.py --run-dir experiments/<id> --robots g1,k1` (local)
+- V4 uses `policy_<robot>.onnx`.
+
+| Run | Robot | Sim | lin_err 0 / 20 / 40 ms | Fall rate | Torque sat 20 ms |
+|---|---|---|---|---|---|
+| V4 | G1 | mjlab | 0.105 / 0.099 / 0.104 | 0 / 0 / 0 | 0 |
+| V4 | K1 | mjlab | 0.104 / 0.114 / 0.137 | 0 / 0 / 0 | 0.003 |
+| V4 | G1 | MuJoCo | 0.107 / 0.098 / 0.100 | 0 / 0 / 0 | 0 |
+| V4 | K1 | MuJoCo | 0.098 / 0.115 / 0.143 | 0 / 0 / 0 | 0.003 |
+| V5 | G1 | mjlab | 0.105 / 0.108 / 0.116 | 0 / 0 / 0.004 | 0 |
+| V5 | K1 | mjlab | 0.106 / 0.118 / 0.142 | 0 / 0 / 0 | 0.002 |
+| V5 | G1 | MuJoCo | 0.112 / 0.112 / 0.110 | 0 / 0 / 0 | 0 |
+| V5 | K1 | MuJoCo | 0.098 / 0.118 / 0.147 | 0 / 0 / 0 | 0.002 |
+
+Ratio to V1 at 20 ms (seed 0):
+
+| Run | G1 mjlab | K1 mjlab | G1 MuJoCo | K1 MuJoCo |
+|---|---|---|---|---|
+| V3 | 1.067 | 1.066 | 1.023 | 1.085 |
+| V4 | 0.970 | 0.966 | 0.961 | 0.983 |
+| V5 | 1.059 | 1.000 | 1.098 | 1.009 |
+
+- All three joint methods are within 15% of V1 on both robots, for seed 0. **This is not a gate result**: there is one seed, and the gate decision is Parth's.
+- V4 is one checkpoint, but its encoder and decoder are per-robot (trunk shared). Whether that counts as "one shared checkpoint" for the gate is for Parth to decide.
+
+### Equal-budget comparison: V6 (G1 fine-tuned on K1) vs V1-K1 (scratch), seed 0, mjlab 20 ms
+Fixed-budget checkpoints, not best-on-eval. Same eval protocol as above (eval seed 10000, 1024 envs):
+`PYTHONPATH=src python scripts/eval_velocity.py --run-dir outputs/<id> --robots k1 --checkpoint model_N.pt --delays-ms 20 --out eval_curve_N.json`
+
+| K1 iterations | V1-K1 scratch lin_err | V6 fine-tune lin_err |
+|---|---|---|
+| 2,000 | 0.133 | 0.125 |
+| 4,000 | — | 0.120 |
+| 6,000 | **0.116** | **0.124** (model_5999, the final V6 checkpoint) |
+| 10,000 | 0.121 | — |
+| 20,000 | 0.118 | — |
+| 30,000 | 0.118 | — |
+
+- Fine-tuning is ahead at 2k iterations. **Scratch catches up by 6k and is better there**: 0.116 vs 0.124, V6/V1 = 1.07.
+- V1-K1 is converged by about 6k iterations, which is about 1.2 GPU-h at 0.74 s/iter.
+- On top of that, V6 carries 6.6 GPU-h of G1 pretraining.
+- **For velocity tracking on flat ground, seed 0, G1→K1 transfer gives no benefit at equal budget or at convergence.** One seed only. Eval noise across seeds is not yet measured.
+
+### Learning curves, seed 0, mjlab 20 ms lin_err (fixed checkpoints)
+Each cell is lin_err, then cumulative GPU-h in parentheses. For joint runs (V3–V5), the GPU-h covers both robots. Fall rate is 0 at every point.
+Eval command: `PYTHONPATH=src python scripts/eval_velocity.py --run-dir outputs/<id> --robots <r> --checkpoint model_N.pt --delays-ms 20 --out eval_curve_N.json` (code `cedca1a`, eval seed 10000, 1024 envs). The 30k column is the final eval.
+
+| Run | Robot | 2k | 6k | 10k | 20k | 30k |
+|---|---|---|---|---|---|---|
+| V1 | G1 | 0.142 (0.4) | 0.112 (1.3) | 0.107 (2.2) | 0.107 (4.4) | 0.102 (6.6) |
+| V1 | K1 | 0.133 (0.4) | 0.116 (1.2) | 0.121 (2.1) | 0.118 (4.1) | 0.118 (6.2) |
+| V3 | G1 | 0.163 (0.7) | 0.121 (2.1) | 0.103 (3.5) | 0.099 (7.0) | 0.109 (10.5) |
+| V3 | K1 | 0.135 (0.7) | 0.127 (2.1) | 0.122 (3.5) | 0.120 (7.0) | 0.126 (10.5) |
+| V4 | G1 | 0.157 (0.7) | 0.133 (2.1) | 0.115 (3.5) | 0.106 (7.1) | 0.099 (10.6) |
+| V4 | K1 | 0.158 (0.7) | 0.130 (2.1) | 0.122 (3.5) | 0.117 (7.1) | 0.114 (10.6) |
+| V5 | G1 | 0.255 (0.8) | 0.146 (2.3) | 0.131 (3.9) | 0.110 (7.7) | 0.108 (11.6) |
+| V5 | K1 | 0.326 (0.8) | 0.125 (2.3) | 0.121 (3.9) | 0.120 (7.7) | 0.118 (11.6) |
+| V6 | K1 | 0.125 (0.4) | 0.124 (1.1) | — | — | — |
+
+V6 has a 4k point too: 0.120 at 0.7 GPU-h. Its GPU-h excludes 6.6 GPU-h of G1 pretraining.
+
+- **Checkpoint-to-checkpoint noise is about ±0.01** after 10k. For example, V3 G1 reads 0.099 at 20k and 0.109 at 30k. Seed-0 differences of 5–10% between methods are inside that noise. Seeds 1–2 are needed before drawing conclusions.
+- **Per GPU-hour, the separate V1 policies converge fastest.** Joint runs pay for two robots per iteration. V5's body randomization slows early learning a lot (2k: 0.26 / 0.33).
