@@ -52,7 +52,8 @@ def versions() -> dict:
 
 
 POLICIES = {"mlp": "xembody.policies.masked_mlp:MaskedMLPModel",  # V1, V3, V5, V6
-            "encdec": "xembody.policies.encdec:EncDecModel"}  # V4
+            "encdec": "xembody.policies.encdec:EncDecModel",  # V4
+            "translator": "xembody.policies.translator:TranslatorModel"}  # X1, X2, X1r
 
 
 def agent_cfg(args) -> dict:
@@ -67,7 +68,11 @@ def agent_cfg(args) -> dict:
     cfg.logger = "tensorboard"
     cfg.upload_model = False
     cfg.obs_groups = {"actor": ("actor",), "critic": ("critic",)}
-    return dataclasses.asdict(cfg)
+    d = dataclasses.asdict(cfg)
+    if getattr(args, "policy", "mlp") == "translator":
+        d["actor"]["source_ckpts"] = list(args.source_ckpt)
+        d["actor"]["distribution_cfg"]["init_std"] = args.translator_init_std
+    return d
 
 
 def align_constant_normalizer_dims(runner, env) -> dict:
@@ -98,7 +103,15 @@ def align_constant_normalizer_dims(runner, env) -> dict:
 
 
 def export_onnx(runner, out: Path, robots: list[str], policy: str) -> None:
-    """policy.onnx for the shared MLP; policy_<robot>.onnx per routed branch for encdec (V4)."""
+    """policy.onnx for the shared MLP; policy_<robot>.onnx per routed branch for encdec (V4);
+    policy_src<i>.onnx per training source for the translator (composite: adapters + frozen source i)."""
+    if policy == "translator":
+        net = runner.alg.get_policy().mlp
+        for i in range(len(net.sources)):
+            net.fixed = i
+            runner.export_policy_to_onnx(str(out), "policy.onnx" if len(net.sources) == 1 else f"policy_src{i}.onnx")
+        net.fixed = None
+        return
     if policy != "encdec":
         runner.export_policy_to_onnx(str(out), "policy.onnx")
         return
@@ -111,11 +124,12 @@ def export_onnx(runner, out: Path, robots: list[str], policy: str) -> None:
     mlp.fixed = None
 
 
-def build_env(robots: list[str], num_envs: int, device: str, seed: int, body_dr: bool = False):
+def build_env(robots: list[str], num_envs: int, device: str, seed: int, body_dr: bool = False, n_sources: int = 0):
     from xembody.envs.velocity import make_env
     from xembody.envs.wrappers import MaskedVecEnv, MultiRobotVecEnv
 
-    envs = [MaskedVecEnv(make_env(r, num_envs, device, seed + 1000 * i, body_dr=body_dr), robot=r) for i, r in enumerate(robots)]
+    envs = [MaskedVecEnv(make_env(r, num_envs, device, seed + 1000 * i, body_dr=body_dr), robot=r, n_sources=n_sources)
+            for i, r in enumerate(robots)]
     return envs[0] if len(envs) == 1 else MultiRobotVecEnv(envs)
 
 
@@ -131,6 +145,9 @@ def main(argv=None) -> None:
     ap.add_argument("--body-dr", action="store_true", help="V5: randomize body size, mass and torque limits")
     ap.add_argument("--policy", choices=sorted(POLICIES), default="mlp")
     ap.add_argument("--init-ckpt", default=None, help="V6: start actor+critic from this checkpoint")
+    ap.add_argument("--source-ckpt", action="append", default=[],
+                    help="translator: frozen source policy checkpoint (repeat for several sources)")
+    ap.add_argument("--translator-init-std", type=float, default=0.3, help="translator: initial action std")
     ap.add_argument("--out-root", default=str(REPO / "outputs"))
     args = ap.parse_args(argv)
 
@@ -146,7 +163,11 @@ def main(argv=None) -> None:
     (out / "run.json").write_text(json.dumps(meta, indent=2))
 
     t0 = time.time()
-    env = build_env(robots, args.num_envs, args.device, args.seed, body_dr=args.body_dr)
+    if args.policy == "translator":
+        assert args.source_ckpt and len(robots) == 1, "translator: one target robot and >= 1 --source-ckpt"
+        assert not args.init_ckpt, "translator trains new adapters; --init-ckpt is for V6"
+    env = build_env(robots, args.num_envs, args.device, args.seed, body_dr=args.body_dr,
+                    n_sources=len(args.source_ckpt) if args.policy == "translator" else 0)
     t_env = time.time() - t0
     runner = MjlabOnPolicyRunner(env, agent_cfg(args), str(out), args.device)
     if args.init_ckpt:

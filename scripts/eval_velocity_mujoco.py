@@ -21,6 +21,7 @@ def main(argv=None) -> None:
     ap.add_argument("--robots", default="g1,k1")
     ap.add_argument("--delays-ms", default="0,20,40")
     ap.add_argument("--out", default="eval_mujoco.json")
+    ap.add_argument("--onnx", default=None, help="policy file in --run-dir (translator composites); default as above")
     args = ap.parse_args(argv)
 
     from xembody.evaluation import mujoco_eval as me
@@ -34,6 +35,8 @@ def main(argv=None) -> None:
         onnx = run_dir / f"policy_{robot}.onnx"
         if not onnx.exists():
             onnx = run_dir / "policy.onnx"
+        if args.onnx:
+            onnx = run_dir / args.onnx
         policy = me.onnx_policy(str(onnx))
         tp = me.training_params(robot)
         for d in (float(x) for x in args.delays_ms.split(",")):

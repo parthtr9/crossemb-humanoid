@@ -61,3 +61,13 @@ One line of reasoning each. Newest last.
 - **V2 as specified (G1 checkpoint run unchanged on K1) hits the same normalizer blow-up.** That is part of why it fails (0.547 lin_err, i.e. no tracking). A diagnostic V2 with the same alignment as V6 is reported separately, labelled as such.
 - 2026-12-23: Seeds 1–2 only for V1 (G1, K1), V4 and V6 (Parth approved). These are the gate pair (V1, best joint method) and the transfer question (V6 vs V1-K1). V3 and V5 stay single-seed and are reported as exploratory, not benchmark results (benchmark rule: 3 seeds minimum). About 50 GPU-h instead of about 100.
 - 2026-12-23: V1 keeps the AGENTS actor inputs (no base_lin_vel), although stock mjlab G1 beats it by about 15% at 20 ms. The handicap is the same for every method. The ablation is deferred.
+- 2026-12-23: Goal changed (Parth): the main goal is a reusable G1↔K1 policy translator. The SONIC adapt-vs-scratch question is now secondary. AGENTS.md is updated.
+- 2026-12-23: Translator design (X1/X2/X1r): `a_tgt = g(π_src(f(o_tgt)), o_tgt)`, with π_src frozen, its normalizer included.
+  - f pins every obs dim the source saw as constant (source normalizer std == 0: mask, descriptor, target-only slots) to the source's training mean, and adds a residual MLP (256, 256) elsewhere.
+  - g = a_src + a residual MLP (256, 256) on [norm(o), a_src].
+  - Both residuals are zero-initialized, so at init the translator is the joint map plus the descriptor spoof ("T0").
+  - Why: the pinning removes V2's normalizer blow-up by construction, and the residual parameterization starts from the best non-learned translator.
+- 2026-12-23: The plan named a `--source-robot` flag. It was dropped: the pinned values come from the source checkpoint's own normalizer, so no robot lookup is needed.
+- 2026-12-23: Translator training: PPO on the target's Phase 1 task, the same rewards, DR, delay and eval, and 6k iterations (equal to V6). Action std starts at 0.3, because the source already gives a sensible mean and std 1.0 would swamp it. The critic is new.
+- 2026-12-23: The reuse test uses held-out sources, meaning other seeds of the same V1 recipe plus intermediate checkpoints. This is a weak notion of "any policy" (same task and architecture); it is stated as a limitation.
+- 2026-12-23: X1 and X2 are queued after GPU 3's seed chain, not inserted into it. Editing a running bash chain is unsafe. Total completion time is about the same.

@@ -17,15 +17,34 @@ def _masked_wrapper_cls():
     from mjlab.rl.vecenv_wrapper import RslRlVecEnvWrapper
 
     class MaskedVecEnv(RslRlVecEnvWrapper):
-        def __init__(self, env, robot: str, clip_actions: float | None = None):
+        def __init__(self, env, robot: str, clip_actions: float | None = None, n_sources: int = 0):
             super().__init__(env, clip_actions=clip_actions)
             from xembody.joint_map import load
 
             self.robot = robot
             self.action_mask = torch.as_tensor(load().mask(robot), device=self.device, dtype=torch.float32)
+            # Translator with several source policies (X2): constant one-hot obs group `source_id`,
+            # env i -> source i % n_sources. Absent (n_sources < 2) for every other method.
+            self.source_id = None
+            if n_sources > 1:
+                idx = torch.arange(self.num_envs, device=self.device) % n_sources
+                self.source_id = torch.nn.functional.one_hot(idx, n_sources).float()
+
+        def _tag(self, obs):
+            if self.source_id is not None:
+                obs["source_id"] = self.source_id
+            return obs
+
+        def get_observations(self):
+            return self._tag(super().get_observations())
+
+        def reset(self):
+            obs, extras = super().reset()
+            return self._tag(obs), extras
 
         def step(self, actions: torch.Tensor):
-            return super().step(actions * self.action_mask)
+            obs, rew, dones, extras = super().step(actions * self.action_mask)
+            return self._tag(obs), rew, dones, extras
 
     return MaskedVecEnv
 

@@ -3,8 +3,12 @@
 ## Goal
 Transfer whole-body control from a Unitree G1 (29 DoF) to a Booster K1 (22 DoF).
 
-Main question: does adapting the pretrained G1 SONIC controller to K1 beat
-training K1 from scratch, per GPU-hour and at convergence?
+Main goal (Parth, 2026-12-23): a reusable learned translator that runs a
+policy trained on one robot (G1 or K1) on the other, including policies it
+was not trained with. Sim accuracy is the first target.
+
+Secondary question: does adapting the pretrained G1 SONIC controller to K1
+beat training K1 from scratch, per GPU-hour and at convergence?
 
 A negative result is valid. Never tune a baseline down to make transfer win.
 
@@ -134,6 +138,11 @@ runs in simulation. Hardware checks happen only with Parth present.
 | V4 | Shared trunk, per-robot encoder and decoder |
 | V5 | V3 plus randomized body size, mass and torque |
 | V6 | G1 policy fine-tuned on K1 |
+| X1 | Translator (obs + action adapters around a frozen source policy), trained with one source, tested zero-shot on held-out sources |
+| X2 | X1 trained with two sources |
+| X1r | X1 in the K1 to G1 direction |
+
+Phase 2's T5 and T6 are the translator at SONIC scale.
 
 Gate: one shared checkpoint is within 15% of V1 tracking error on both robots
 in simulation. Then Parth decides on hardware.
