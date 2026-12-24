@@ -95,6 +95,12 @@ def make_cfg(robot: str, play: bool = False, body_dr: bool = False):
     cfg.scene.terrain.terrain_generator = None
     cfg.scene.sensors = tuple(s for s in cfg.scene.sensors if s.name != "terrain_scan")
     cfg.terminations.pop("out_of_terrain_bounds", None)
+    # Reset worlds whose physics state went NaN/Inf (constraint-buffer overflow after a violent collapse) instead
+    # of crashing PPO. Counts as a failure (time_out False), so eval scores it as a fall. Inert when no NaN occurs.
+    from mjlab.envs.mdp.terminations import nan_detection
+    from mjlab.managers.termination_manager import TerminationTermCfg
+
+    cfg.terminations["nan_detection"] = TerminationTermCfg(func=nan_detection)
     cfg.curriculum = {}  # no terrain or command curriculum (iteration-keyed; differs single vs joint)
 
     # --- robot ---
@@ -131,7 +137,10 @@ def make_cfg(robot: str, play: bool = False, body_dr: bool = False):
     cfg.observations = {
         "actor": ObservationGroupCfg(terms=actor_terms(robot, noisy=not play), concatenate_terms=True,
                                      enable_corruption=not play),
-        "critic": ObservationGroupCfg(terms=critic, concatenate_terms=True, enable_corruption=False),
+        # Critic-only sanitize: contact-buffer overflow can make foot_contact_forces NaN while qpos stays finite
+        # (nan_detection cannot see it). Zeroes only non-finite entries; the actor and eval are unaffected.
+        "critic": ObservationGroupCfg(terms=critic, concatenate_terms=True, enable_corruption=False,
+                                      nan_policy="sanitize"),
         # Not policy inputs: read by the masked policy, the multi-robot wrapper and V4 routing.
         "slot_mask": ObservationGroupCfg(terms={"m": Obs(func=st.slot_mask, params={"robot": robot})},
                                          concatenate_terms=True, enable_corruption=False),

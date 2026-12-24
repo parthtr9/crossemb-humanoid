@@ -347,3 +347,59 @@ V6 has a 4k point too: 0.120 at 0.7 GPU-h. Its GPU-h excludes 6.6 GPU-h of G1 pr
 
 - **Checkpoint-to-checkpoint noise is about ±0.01** after 10k. For example, V3 G1 reads 0.099 at 20k and 0.109 at 30k. Seed-0 differences of 5–10% between methods are inside that noise. Seeds 1–2 are needed before drawing conclusions.
 - **Per GPU-hour, the separate V1 policies converge fastest.** Joint runs pay for two robots per iteration. V5's body randomization slows early learning a lot (2k: 0.26 / 0.33).
+
+## Phase 1: 3-seed results (seeds 0–2) — 2026-12-23
+mjlab, 1024 envs, eval seed 10000 + train seed, final checkpoint. Eval command: `PYTHONPATH=src python scripts/eval_velocity.py --run-dir outputs/<id> --robots <r>`. Seed 0 code `cedca1a`/`9f00cf2` (see seed-0 sections). Seeds 1–2 launched at `cedca1a`; the src hash at train time is in each `run.json` (later source changes were opt-in and off by default). V3 and V5 stay seed-0 only (exploratory, docs/decisions.md).
+
+lin_err at 20 ms, per seed (s0 / s1 / s2), mean and range. Falls are 0% for every row except V2.
+
+| Method | Robot | s0 / s1 / s2 | Mean | Range |
+|---|---|---|---|---|
+| V1 | G1 | 0.102 / 0.091 / 0.099 | 0.097 | 0.011 |
+| V1 | K1 | 0.118 / 0.120 / 0.115 | 0.118 | 0.005 |
+| V2 (V1-G1 mapped to K1) | K1 | 0.547 / 0.547 / 0.547, falls 100 / 97.8 / 100% | 0.547 | — |
+| V4 | G1 | 0.099 / 0.089 / 0.101 | 0.097 | 0.012 |
+| V4 | K1 | 0.114 / 0.118 / 0.116 | 0.116 | 0.004 |
+| V6 (6k) | K1 | 0.124 / 0.125 / 0.116 | 0.122 | 0.009 |
+| V1 at 6k (`--checkpoint model_6000.pt`) | K1 | 0.116 / 0.123 / 0.114 | 0.118 | 0.009 |
+
+0 ms / 40 ms means: V1-G1 0.103 / 0.105, V1-K1 0.106 / 0.142, V4-G1 0.103 / 0.104, V4-K1 0.105 / 0.140, V6 0.110 / 0.146.
+
+- **V4 / V1 at 20 ms: G1 1.00, K1 0.98** (3 seeds, mjlab). Within the 15% gate threshold. MuJoCo cross-check for V4 is seed 0 only. Gate decision is Parth's.
+- **Equal budget (6k): V6 0.122 vs V1-K1 0.118.** Fine-tuning the G1 policy gives no gain over K1 scratch, now over 3 seeds. Seed-0 conclusion holds.
+- V2 fails on every seed.
+
+## Translator (X1, X2, X1r) — 2026-12-23
+Design: docs/decisions.md 2026-12-23. Frozen source policy; learned obs and action residual adapters (zero-init); source-constant obs dims pinned. 6k iterations of PPO on the target's Phase 1 task (same rewards, DR, delay). Sources are V1 policies; "held out" means a V1 seed the translator never saw.
+
+Eval: `PYTHONPATH=src python scripts/eval_velocity.py --run-dir outputs/<id> --robots <target> --source-ckpt outputs/<src>/model_<it>.pt --export-onnx policy_src_<tag>.onnx --out eval_src_<tag>.json` (mjlab, 1024 envs, eval seed 10000 + translator seed). MuJoCo: `PYTHONPATH=src python scripts/eval_velocity_mujoco.py --run-dir experiments/<id> --robots k1 --onnx policy_src_<tag>.onnx --out eval_mujoco_src_<tag>.json` (CPU, 64 episodes; eval seed not recorded in the JSON). Code: X1, T0, X2 s0 at `2bd7aba`; X2 s1–s2 and X1r at `2bd7aba` + the NaN fix (uncommitted at time of writing; inert for runs without NaN).
+
+### G1 → K1, K1 lin_err at 20 ms (falls)
+Baselines: V1-K1 0.118 mjlab (3 seeds), 0.117 MuJoCo (seed 0 only).
+
+| Source fed in | V2 | T0 (`p1_x1t0_k1_s0`, untrained) | X1 (`p1_x1_k1_s0`, trained on s0) | X2 s0 / s1 / s2 (`p1_x2_k1_s*`, trained on s0+s1) mjlab | X2 mean mjlab / MuJoCo | × V1-K1 mjlab / MuJoCo |
+|---|---|---|---|---|---|---|
+| V1-G1 s0 | 0.547 (100%) | 0.538 (34%) | 0.125 (0%) | 0.126 / 0.133 / 0.131 | 0.130 / 0.132 | 1.10 / 1.13 |
+| V1-G1 s1 | 0.547 (98%) | 0.536 (34%) | 0.237 (6.8%) held out | 0.128 / 0.125 / 0.124 | 0.126 / 0.128 | 1.07 / 1.09 |
+| **V1-G1 s2 (held out)** | 0.547 (100%) | 0.536 (31%) | 0.168 (0.2%) | **0.147 / 0.142 / 0.163** (falls 0.2 / 0.1 / 0.9%) | **0.151 / 0.155** | **1.28 / 1.33** |
+| V1-G1 s0 @10k | — | 0.529 (29%) | 0.141 (0.1%) | 0.123 / 0.136 / 0.137 | 0.132 / 0.137 | 1.12 / 1.17 |
+| V1-G1 s0 @20k | — | 0.533 (31%) | 0.149 (0%) | 0.132 / 0.144 / 0.134 | 0.137 / 0.140 | 1.16 / 1.20 |
+
+MuJoCo per seed, held-out s2: 0.148 / 0.153 / 0.165, falls 0 / 1.6 / 0%. T0 MuJoCo: 0.549 (45%) on s0, 0.546 (44%) on s2. X1 MuJoCo: s0 0.126 (0%), s1 0.246 (7.8%), s2 0.168 (0%).
+40 ms, X2 on held-out s2, mjlab: 0.166 / 0.170 / 0.194, falls 0.2 / 1.0 / 2.5%.
+
+- **The translator transfers G1 policies it never saw to K1.** Fixed mapping (V2) falls ~100%; the untrained translator (T0) falls ~30–45% and does not track. Trained adapters do the work.
+- **Two training sources beat one.** Held-out s2: X1 1.42×, X2 1.28× (mjlab). X1 on held-out s1 was 2.0× with 6.8% falls.
+- **Against the proposed bar (≤1.3× V1-K1 and <5% falls at 20 ms, both sims; not yet confirmed by Parth): borderline.** Mean 1.28× mjlab, 1.33× MuJoCo; seed 2 alone is 1.38× / 1.41×. Falls are under 2% everywhere at 20 ms.
+- On its training sources X2 is within 7–13% of scratch. V6 (per-policy fine-tuning) is 1.04×.
+
+### K1 → G1 (X1r): failed
+`p1_x1rb_g1_s0` (trained on V1-K1 s0), G1 falls at 20 ms: s0 100%, s1 100%, s2 100%, s0@10k 71%, s0@20k 100%; lin_err 0.547–0.549. T0r (`p1_x1rbt0_g1_s0`) falls 99–100%. V1-G1 from scratch at 6k: 0.112, 0% falls. Training ended at mean episode length 75 steps.
+The first attempt (`p1_x1r_g1_s0`) crashed on NaN after a constraint-buffer overflow; it and its T0 (`p1_x1rt0_g1_s0`) are invalid (see INVALID.txt in each folder).
+Likely cause (untested): T0r starts from ~100% falls (vs ~30% for G1→K1), and the zero-init residuals plus std 0.3 cannot escape within 6k iterations. Action scale and PD gains differ between robots.
+
+### Limitations
+- One held-out source (V1-G1 s2). All sources share the V1 recipe and architecture, so "unseen policy" is a weak test.
+- MuJoCo: 64 episodes (one fall = 1.6%); V1-K1 MuJoCo baseline is seed 0 only.
+- One direction works. K1 → G1 does not, at this budget.
+- Sim only.
