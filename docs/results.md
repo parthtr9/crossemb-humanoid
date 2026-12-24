@@ -403,3 +403,49 @@ Likely cause (untested): T0r starts from ~100% falls (vs ~30% for G1→K1), and 
 - MuJoCo: 64 episodes (one fall = 1.6%); V1-K1 MuJoCo baseline is seed 0 only.
 - One direction works. K1 → G1 does not, at this budget.
 - Sim only.
+
+### K1 → G1 diagnostic: fixed corrections (no training) — 2026-12-23
+`PYTHONPATH=src python scripts/diag_x1r_scale.py --run-dir outputs/p1_x1rbt0_g1_s0 --num-envs 64` (CPU, mjlab, 20 ms, eval seed 10000, source V1-K1 s0, T0r model_0, code `e4b31e1` + this script). Output: `experiments/p1_x1rbt0_g1_s0/diag_x1r_scale.{json,log}`.
+
+Action scale (rad per unit action), G1 vs K1: hip pitch 0.548 vs 0.094 (K1/G1 0.17), hip roll 0.351 vs 0.109 (0.31), hip yaw 0.548 vs 0.062 (0.11), knee 0.351 vs 0.125 (0.36), ankles 0.439 vs 0.100 (0.23), shoulders 0.439 vs 0.350 (0.80). Default angles differ slightly (hip pitch −0.31 vs −0.40, knee 0.67 vs 0.80).
+
+| Variant | lin_err | Falls | Torque sat |
+|---|---|---|---|
+| base (T0r) | 0.547 | 98.4% | 0.52 |
+| zero: G1-only slots (waist, wrists) held at default | 0.547 | 100% | — |
+| gain: zero + per-slot gain s_K1/s_G1 (same radians per action) | 0.551 | 100% | 0.014 |
+| abs: zero + absolute-angle matching | 0.552 | 100% | 0.021 |
+
+Pipeline sanity: the same translator with its K1 source evaluated on K1 gives 0.1170 lin_err, 0% falls; V1-K1 s0 directly gives 0.1171. The translator path is not the cause.
+
+- The K1 policy's leg actions move G1's joints 3–9× further than on K1. That explains base torque saturation (0.52), but fixing it (gain, abs) does not stop the falls.
+- The untrained waist/wrist outputs are not the cause either (zero ≈ base).
+- Conclusion: no fixed joint-wise correction makes the K1 policy balance G1. The residual adapters would have to learn a large change from a ~100%-fall start.
+
+### K1 → G1, option 2: gain init, std 1.0, 12k iterations — 2026-12-23
+`p1_x1rg_g1_s0`: translator trained on V1-K1 s0, `--translator-gain scale --translator-init-std 1.0`, 12k iterations (2.5 GPU-h, 0.75 s/iter, GPU 2), seed 0. T0g `p1_x1rgt0_g1_s0` = same, untrained. Code: `e4b31e1` + gain code (src_sha256 `7153624d…` in run.json; committed after the run). Eval commands as above, `--robots g1`; mjlab 1024 envs, eval seed 10000; MuJoCo 64 episodes.
+
+G1 lin_err (falls), 20 ms. Baseline V1-G1 0.097 (3 seeds, mjlab); 0.112 at 6k.
+
+| Source fed in | T0g mjlab | X1rg mjlab | X1rg MuJoCo | × V1-G1 mjlab |
+|---|---|---|---|---|
+| V1-K1 s0 (trained on) | 0.550 (100%) | 0.095 (0%) | 0.098 (0%) | 0.98 |
+| V1-K1 s0 @10k | 0.549 (99.7%) | 0.142 (0.3%) | 0.139 (0%) | 1.46 |
+| V1-K1 s0 @20k | 0.549 (100%) | 0.140 (0%) | 0.132 (0%) | 1.44 |
+| V1-K1 s1 (held out) | 0.551 (100%) | 0.147 (0.2%) | 0.136 (0%) | 1.52 |
+| V1-K1 s2 (held out) | 0.553 (100%) | 0.403 (16.5%) | 0.430 (4.7%) | 4.2 |
+
+0 / 40 ms mjlab: s0 0.104 / 0.101 (0 / 0.1%); s1 0.162 / 0.194 (2.1 / 4.0%); s2 0.371 / 0.505 (14.9 / 40.5%). MuJoCo 40 ms: s2 0.554 (46.9%), others ≤ 4.7%.
+
+- The gain init plus more exploration and budget makes K1 → G1 trainable (X1rb: 100% falls). Untrained, it still falls 100%: the training does the work.
+- Held-out reuse: two of three unseen K1 policies (s0 checkpoints, s1) transfer at 1.4–1.5×, under 1% falls at 20 ms. s2 does not. Same pattern as X1 in the G1 → K1 direction.
+- Against the proposed bar (≤1.3×, <5% falls, both sims): fails on held-out sources.
+
+Too-good check (`cd <tmp with outputs -> experiments>; PYTHONPATH=src:scripts python scripts/diag_translator_ablate.py --run-dir outputs/p1_x1rg_g1_s0 --robot g1 --num-envs 128 --source-ckpt outputs/p1_v1_k1_<tag>/model_29999.pt --out diag_translator_ablate_src_<tag>.json`; CPU mjlab, 128 envs, 20 ms, eval seed 10000; output `experiments/p1_x1rg_g1_s0/diag_translator_ablate_src_{s0,s1}.json`):
+
+| Source | base | source output zeroed | source output shuffled across envs |
+|---|---|---|---|
+| V1-K1 s0 | 0.097 (0%) | 0.574 (100%) | 0.559 (100%) |
+| V1-K1 s1 (held out) | 0.147 (0%) | 0.574 (100%) | 0.562 (100%) |
+
+- Without a meaningful source action the translated policy falls every episode. The adapters do not control G1 on their own; the K1 policy's actions carry the control. The check does not rule out the adapter doing a large share of the work on top of the source.

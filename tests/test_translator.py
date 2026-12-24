@@ -41,9 +41,16 @@ def _fake_source(tmp_path, seed: int) -> str:
     return str(p)
 
 
-def _model(ckpts, mask=None, n_sources=0):
+def _model(ckpts, mask=None, n_sources=0, act_gain=None):
     return TranslatorModel(_obs(n_sources=n_sources, mask=mask), GROUPS, "actor", A, source_ckpts=ckpts,
-                           hidden_dims=(512, 256, 128), obs_normalization=True, distribution_cfg=dict(DIST))
+                           hidden_dims=(512, 256, 128), obs_normalization=True, distribution_cfg=dict(DIST),
+                           act_gain=act_gain)
+
+
+def _gain():
+    g = torch.rand(A, generator=torch.Generator().manual_seed(11)) + 0.1
+    g[[3, 17]] = 0.0  # target-only slots: source output dropped
+    return g
 
 
 def _source_out(ckpt, x):
@@ -135,10 +142,42 @@ def test_two_source_routing(tmp_path):
     torch.testing.assert_close(out[odd], _source_out(ck2, x)[odd], atol=1e-6, rtol=0)
 
 
-def test_onnx_composite_matches_torch(tmp_path):
+def test_unit_gain_is_identity(tmp_path):
+    ck = _fake_source(tmp_path, 1)
+    obs = _obs(seed=3)
+    torch.testing.assert_close(_model([ck], act_gain=torch.ones(A))(obs), _model([ck])(obs), atol=0, rtol=0)
+
+
+def test_gain_init_scales_action_and_prev_action_obs(tmp_path):
+    from xembody.policies.translator import PREV_ACTION_SLICE
+
+    ck, g = _fake_source(tmp_path, 1), _gain()
+    obs = _obs(seed=3)
+    out = _model([ck], act_gain=g)(obs)
+    x = obs["actor"].clone()
+    lo, hi = PREV_ACTION_SLICE
+    x[:, lo:hi] = x[:, lo:hi] / torch.where(g > 0, g, torch.ones_like(g))  # back into source action units
+    torch.testing.assert_close(out, g * _source_out(ck, x), atol=1e-5, rtol=0)
+    assert torch.all(out[:, [3, 17]] == 0)
+
+
+def test_translator_gain_k1_to_g1():
+    from xembody.envs.robots_mjlab import slot_action_scale, translator_gain
+    from xembody.joint_map import load
+
+    jm = load()
+    g, sk, sg = np.array(translator_gain("k1", "g1")), slot_action_scale("k1"), slot_action_scale("g1")
+    shared, g1_only = jm.shared_mask(), jm.mask("g1") & ~jm.mask("k1")
+    np.testing.assert_allclose(g[shared], sk[shared] / sg[shared])
+    assert np.all(g[g1_only] == 0) and np.all(g[~jm.mask("g1")] == 1)
+    assert np.all((g[shared] > 0.05) & (g[shared] < 1.0))  # K1 action scales are smaller on every shared joint
+
+
+@pytest.mark.parametrize("gain", [False, True])
+def test_onnx_composite_matches_torch(tmp_path, gain):
     ort = pytest.importorskip("onnxruntime")
     ck1, ck2 = _fake_source(tmp_path, 1), _fake_source(tmp_path, 2)
-    m = _model([ck1, ck2], n_sources=2)
+    m = _model([ck1, ck2], n_sources=2, act_gain=_gain() if gain else None)
     with torch.no_grad():
         for p in m.mlp.act_res.parameters():
             p.add_(0.05)

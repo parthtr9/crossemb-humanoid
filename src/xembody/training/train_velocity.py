@@ -72,7 +72,18 @@ def agent_cfg(args) -> dict:
     if getattr(args, "policy", "mlp") == "translator":
         d["actor"]["source_ckpts"] = list(args.source_ckpt)
         d["actor"]["distribution_cfg"]["init_std"] = args.translator_init_std
+        if getattr(args, "translator_gain", "none") == "scale":  # runs before the flag existed: none
+            d["actor"]["act_gain"] = rm_translator_gain(args)
     return d
+
+
+def rm_translator_gain(args) -> list[float]:
+    """Per-slot gain from the training sources' robot (read from each source run's run.json) to the target."""
+    from xembody.envs import robots_mjlab as rm
+
+    src = {json.loads((Path(c).parent / "run.json").read_text())["args"]["robots"] for c in args.source_ckpt}
+    assert len(src) == 1 and "," not in next(iter(src)), f"translator gain needs one source robot, got {src}"
+    return rm.translator_gain(next(iter(src)), args.robots)
 
 
 def align_constant_normalizer_dims(runner, env) -> dict:
@@ -148,6 +159,8 @@ def main(argv=None) -> None:
     ap.add_argument("--source-ckpt", action="append", default=[],
                     help="translator: frozen source policy checkpoint (repeat for several sources)")
     ap.add_argument("--translator-init-std", type=float, default=0.3, help="translator: initial action std")
+    ap.add_argument("--translator-gain", choices=("none", "scale"), default="none",
+                    help="translator: fixed per-slot action gain s_src/s_tgt (target-only slots 0); see robots_mjlab")
     ap.add_argument("--out-root", default=str(REPO / "outputs"))
     args = ap.parse_args(argv)
 

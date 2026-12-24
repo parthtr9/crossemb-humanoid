@@ -30,6 +30,9 @@ from torch import nn
 
 from xembody.policies.masked_mlp import MaskedMLPModel
 
+# Actor obs layout (envs/velocity.actor_terms): ang_vel 3, gravity 3, joint_pos 31, joint_vel 31, actions 31, ...
+PREV_ACTION_SLICE = (68, 99)
+
 
 def _zero_last(mlp: nn.Module) -> nn.Module:
     last = [m for m in mlp.modules() if isinstance(m, nn.Linear)][-1]
@@ -54,9 +57,21 @@ def load_source(obs, obs_groups, obs_set, output_dim, ckpt: str, hidden_dims, de
 class TranslatorNet(nn.Module):
     """latent (raw concatenated actor obs) -> target action mean. Holds adapters and frozen sources."""
 
-    def __init__(self, obs_dim: int, act_dim: int, sources: list[MLPModel], adapter_dims=(256, 256)):
+    def __init__(self, obs_dim: int, act_dim: int, sources: list[MLPModel], adapter_dims=(256, 256),
+                 act_gain=None, prev_action_slice=PREV_ACTION_SLICE):
         super().__init__()
         self.norm = EmpiricalNormalization(obs_dim)
+        # Fixed (not learned) per-slot gain on the source action: target action = gain * a_src + residual.
+        # The previous-action obs the source sees is divided by the same gain (back into source units).
+        # Default all ones: identical to the original translator.
+        g = torch.ones(act_dim) if act_gain is None else torch.as_tensor(act_gain, dtype=torch.float32)
+        assert g.shape == (act_dim,), g.shape
+        in_gain = torch.ones(obs_dim)
+        lo, hi = prev_action_slice
+        assert hi - lo == act_dim and hi <= obs_dim, (prev_action_slice, act_dim, obs_dim)
+        in_gain[lo:hi] = torch.where(g > 0, 1.0 / g.clamp_min(1e-8), torch.ones_like(g))
+        self.register_buffer("act_gain", g, persistent=False)
+        self.register_buffer("in_gain", in_gain, persistent=False)
         self.obs_res = _zero_last(MLP(obs_dim, obs_dim, list(adapter_dims), "elu"))
         self.act_res = _zero_last(MLP(obs_dim + act_dim, act_dim, list(adapter_dims), "elu"))
         self.sources = nn.ModuleList(sources)
@@ -82,10 +97,10 @@ class TranslatorNet(nn.Module):
 
     def _one(self, i: int, x: torch.Tensor, z: torch.Tensor) -> torch.Tensor:
         pm = self.pin_mask[i]
-        src_in = pm * self.pin_val[i] + (1 - pm) * (x + self.obs_res(z))
+        src_in = pm * self.pin_val[i] + (1 - pm) * (x * self.in_gain + self.obs_res(z))
         s = self.sources[i]
-        a_src = s.mlp(s.obs_normalizer(src_in))
-        return a_src + self.act_res(torch.cat([z, a_src], dim=-1))
+        a = self.act_gain * s.mlp(s.obs_normalizer(src_in))
+        return a + self.act_res(torch.cat([z, a], dim=-1))
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         z = self.norm(x)
@@ -100,7 +115,7 @@ class TranslatorModel(MaskedMLPModel):
     route_group = "source_id"
 
     def __init__(self, obs, obs_groups, obs_set, output_dim, source_ckpts=(), source_hidden_dims=(512, 256, 128),
-                 adapter_dims=(256, 256), **kw):
+                 adapter_dims=(256, 256), act_gain=None, **kw):
         super().__init__(obs, obs_groups, obs_set, output_dim, **kw)
         assert source_ckpts, "translator needs at least one --source-ckpt"
         dev = next(iter(obs.values())).device
@@ -109,7 +124,7 @@ class TranslatorModel(MaskedMLPModel):
         # The composite normalizes its own adapter inputs; the source normalizers stay frozen inside it.
         self.obs_normalization = False
         self.obs_normalizer = nn.Identity()
-        self.mlp = TranslatorNet(self.obs_dim, output_dim, sources, adapter_dims)
+        self.mlp = TranslatorNet(self.obs_dim, output_dim, sources, adapter_dims, act_gain=act_gain)
 
     def forward(self, obs, masks=None, hidden_state=None, stochastic_output=False):
         if len(self.mlp.sources) > 1 and self.mlp.fixed is None:

@@ -205,5 +205,32 @@ def action_scale(robot: str) -> dict[str, float]:
     return {rx: ACTION_SCALE_FACTOR * eff / kp for rx, (eff, kp) in EFFORT_KP[robot]().items()}
 
 
+def slot_action_scale(robot: str):
+    """Action scale (rad per unit action) per slot, 0 where the robot has no joint. No env needed."""
+    import re
+
+    import numpy as np
+
+    from xembody.joint_map import NUM_SLOTS, load
+
+    jm = load()
+    names = jm.joint_names(robot)
+    slot, _, _ = jm.slot_index(robot, names)
+    out = np.zeros(NUM_SLOTS)
+    for j, n in enumerate(names):
+        hits = [s for rx, s in action_scale(robot).items() if re.fullmatch(rx, n)]
+        assert len(hits) == 1, f"{robot}/{n}: {len(hits)} action-scale groups match"
+        out[slot[j]] = hits[0]
+    return out
+
+
+def translator_gain(src_robot: str, tgt_robot: str) -> list[float]:
+    """Fixed per-slot action gain for a translator (X1r 'gain' init): a unit of source action moves a shared
+    target joint by the same radians it moved the source joint. Target-only slots 0 (the source never
+    trained those outputs; the residual learns them). Slots the target lacks: 1 (masked anyway)."""
+    s, t = slot_action_scale(src_robot), slot_action_scale(tgt_robot)
+    return [float(a / b) if a > 0 and b > 0 else (0.0 if b > 0 else 1.0) for a, b in zip(s, t)]
+
+
 def entity_cfg(robot: str):
     return copy.deepcopy(ENTITY_CFG[robot]())
