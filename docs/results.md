@@ -449,3 +449,24 @@ Too-good check (`cd <tmp with outputs -> experiments>; PYTHONPATH=src:scripts py
 | V1-K1 s1 (held out) | 0.147 (0%) | 0.574 (100%) | 0.562 (100%) |
 
 - Without a meaningful source action the translated policy falls every episode. The adapters do not control G1 on their own; the K1 policy's actions carry the control. The check does not rule out the adapter doing a large share of the work on top of the source.
+
+### K1 → G1, X2r: two training sources — 2026-12-23
+`p1_x2rg_g1_s0`: translator trained on V1-K1 s0 + s1 (s2 held out), same recipe as X1rg (`--translator-gain scale --translator-init-std 1.0`, 12k iterations), seed 0. 2.7 GPU-h (0.82 s/iter, GPU 2). Code: src_sha256 `7153624d…` (= `src/` at `1c293e2`). Eval commands as above, `--robots g1`; mjlab 1024 envs, eval seed 10000; MuJoCo 64 episodes. Baselines at 20 ms: V1-G1 0.097 mjlab (3 seeds), 0.102 MuJoCo (seed 0 only).
+
+G1 lin_err (falls), 20 ms:
+
+| Source fed in | X2rg mjlab | X2rg MuJoCo | × V1-G1 mjlab / MuJoCo | X1rg mjlab (one source) |
+|---|---|---|---|---|
+| V1-K1 s0 (trained on) | 0.101 (0%) | 0.099 (0%) | 1.04 / 0.97 | 0.095 (0%) |
+| V1-K1 s1 (trained on) | 0.101 (0%) | 0.099 (0%) | 1.04 / 0.97 | 0.147 (0.2%), held out |
+| **V1-K1 s2 (held out)** | **0.113 (0%)** | **0.107 (0%)** | **1.16 / 1.05** | 0.403 (16.5%) |
+| V1-K1 s0 @10k (held out) | 0.109 (0%) | 0.110 (0%) | 1.12 / 1.08 | 0.142 (0.3%) |
+| V1-K1 s0 @20k (held out) | 0.115 (0%) | 0.112 (0%) | 1.19 / 1.10 | 0.140 (0%) |
+
+40 ms, held-out s2: mjlab 0.129 (0.1%), MuJoCo 0.120 (0%). All sources at 40 ms: ≤ 0.5% falls mjlab, 0% MuJoCo.
+
+Too-good check, held-out s2 (`diag_translator_ablate.py`, CPU mjlab, 128 envs, 20 ms, eval seed 10000; `experiments/p1_x2rg_g1_s0/diag_translator_ablate_src_s2.json`): base 0.116 (0%), source output zeroed 0.565 (94.5%), shuffled 0.569 (100%). The K1 policy's actions carry the control.
+
+- **Meets the proposed bar (≤1.3× V1, <5% falls, both sims; not yet confirmed by Parth) on every held-out source**, at 20 and 40 ms.
+- Two training sources fix the held-out failure seen with one (s2: 0.403 → 0.113). Same direction as G1 → K1 (X1 → X2), larger effect here.
+- Limitations: one translator seed; one held-out final policy (s2) plus two s0 checkpoints; all sources share the V1 recipe and architecture; MuJoCo baseline is seed 0 only; sim only.
