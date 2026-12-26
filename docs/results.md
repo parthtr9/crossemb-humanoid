@@ -470,3 +470,24 @@ Too-good check, held-out s2 (`diag_translator_ablate.py`, CPU mjlab, 128 envs, 2
 - **Meets the proposed bar (≤1.3× V1, <5% falls, both sims; not yet confirmed by Parth) on every held-out source**, at 20 and 40 ms.
 - Two training sources fix the held-out failure seen with one (s2: 0.403 → 0.113). Same direction as G1 → K1 (X1 → X2), larger effect here.
 - Limitations: one translator seed; one held-out final policy (s2) plus two s0 checkpoints; all sources share the V1 recipe and architecture; MuJoCo baseline is seed 0 only; sim only.
+
+### K1 → G1, X2r: 3 seeds — 2026-12-25
+`p1_x2rg_g1_s{0,1,2}`, same recipe (V1-K1 s0 + s1 sources, s2 held out; gain scale, std 1.0, 12k iterations). src_sha256 `7153624d…` (= `src/` at `1c293e2`) for all three. Train 2.7 / 3.1 / 3.0 GPU-h (GPU 2). mjlab 1024 envs, eval seed 10000 + seed; MuJoCo 64 episodes per seed (eval seed not recorded). Commands as above. Baselines at 20 ms: V1-G1 0.097 mjlab (3 seeds), 0.102 MuJoCo (seed 0 only).
+
+G1 lin_err at 20 ms, seeds 0 / 1 / 2 (mean). Falls 0% in every cell.
+
+| Source fed in | mjlab | MuJoCo | × V1-G1 mjlab / MuJoCo |
+|---|---|---|---|
+| V1-K1 s0 (trained on) | 0.101 / 0.096 / 0.094 (0.097) | 0.099 / 0.097 / 0.094 (0.097) | 1.00 / 0.95 |
+| V1-K1 s1 (trained on) | 0.101 / 0.098 / 0.098 (0.099) | 0.099 / 0.094 / 0.095 (0.096) | 1.02 / 0.94 |
+| **V1-K1 s2 (held out)** | **0.113 / 0.112 / 0.110 (0.112)** | **0.107 / 0.111 / 0.104 (0.107)** | **1.15 / 1.05** |
+| V1-K1 s0 @10k (held out) | 0.109 / 0.104 / 0.113 (0.109) | 0.110 / 0.100 / 0.122 (0.111) | 1.12 / 1.09 |
+| V1-K1 s0 @20k (held out) | 0.115 / 0.115 / 0.116 (0.115) | 0.112 / 0.119 / 0.119 (0.117) | 1.19 / 1.14 |
+
+40 ms, held-out s2: mjlab 0.129 / 0.123 / 0.123 (falls 0.1 / 0 / 0.5%), MuJoCo 0.120 / 0.114 / 0.103 (0%). 0 ms mjlab falls ≤ 0.6% everywhere.
+
+Too-good check on held-out s2, per seed (CPU mjlab, 128 envs, 20 ms; `diag_translator_ablate_src_s2.json` in each run dir): base 0.116 / 0.112 / 0.110 (0%); source zeroed 0.565 / 0.566 / 0.574 (94.5 / 100 / 100% falls); shuffled 0.569 / 0.563 / 0.560 (100%).
+
+- **All three seeds meet the proposed bar (≤1.3× V1, <5% falls, both sims) on every held-out source, at 20 and 40 ms.** Spread across seeds ≤ 0.009 mjlab, ≤ 0.022 MuJoCo.
+- The source policy is essential in every seed.
+- Limitations: one fully held-out final policy (V1-K1 s2) plus two s0 checkpoints; all sources share the V1 recipe and architecture, so "unseen policy" is still a weak test; the G1 → K1 direction (X2) is 1.28× / 1.33× and borderline; MuJoCo baseline seed 0 only; sim only.
