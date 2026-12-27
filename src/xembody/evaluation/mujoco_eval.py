@@ -81,7 +81,7 @@ def training_params(robot: str) -> TrainParams:
 class TestSim:
     """One canonical robot in CPU MuJoCo, driven by slot-space actions."""
 
-    def __init__(self, robot: str, tp: TrainParams, delay_ms: float = 0.0):
+    def __init__(self, robot: str, tp: TrainParams, delay_ms: float = 0.0, lin_vel: bool = False):
         import mujoco
 
         from xembody.envs import robots_mjlab as rm
@@ -90,6 +90,7 @@ class TestSim:
         from xembody.robots import load_model
 
         self.robot, self.tp, self.mj = robot, tp, mujoco
+        self.lin_vel = lin_vel  # append true lin vel / speed_scale (sim-only; translators with stock sources)
         m = self.m = load_model(robot)
         self.d = mujoco.MjData(m)
         spec = rm.SPECS[robot]
@@ -155,9 +156,11 @@ class TestSim:
         jp, jv = np.zeros(self.nslot), np.zeros(self.nslot)
         jp[self.slot] = self.sign * q
         jv[self.slot] = self.sign * qd
-        return np.concatenate([v[:3], self.projected_gravity(), jp, jv, self.last_action * self.mask,
-                               cmd / np.array([self.speed, self.speed, 1.0]), self.mask,
-                               self.descriptor]).astype(np.float32)[None]
+        parts = [v[:3], self.projected_gravity(), jp, jv, self.last_action * self.mask,
+                 cmd / np.array([self.speed, self.speed, 1.0]), self.mask, self.descriptor]
+        if self.lin_vel:
+            parts.append(v[3:] / self.speed)
+        return np.concatenate(parts).astype(np.float32)[None]
 
     def step(self, action: np.ndarray) -> np.ndarray:
         """Apply one 50 Hz action; return per-joint |torque| / effort at the last physics step (as mjlab eval)."""
@@ -185,12 +188,19 @@ def onnx_policy(path: str):
 
     s = ort.InferenceSession(path, providers=["CPUExecutionProvider"])
     name = s.get_inputs()[0].name
-    return lambda o: s.run(None, {name: o})[0]
+
+    def pi(o):
+        return s.run(None, {name: o})[0]
+
+    pi.in_dim = int(s.get_inputs()[0].shape[-1])  # 166, or 169 with lin vel
+    return pi
 
 
 def evaluate(robot: str, policy, delay_ms: float, tp: TrainParams | None = None) -> dict:
+    from xembody.policies.foreign import ACTOR_DIM
+
     tp = tp or training_params(robot)
-    sim = TestSim(robot, tp, delay_ms)
+    sim = TestSim(robot, tp, delay_ms, lin_vel=getattr(policy, "in_dim", ACTOR_DIM) > ACTOR_DIM)
     cmds = command_set(robot).astype(np.float64)
     n_settle, n_hold = int(SETTLE_S / POLICY_DT), int(HOLD_S / POLICY_DT)
     lin, yaw, fell, sat_steps, sat_n = [], [], [], 0, 0

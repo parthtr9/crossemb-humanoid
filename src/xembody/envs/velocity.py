@@ -50,14 +50,15 @@ def _posture_stds(robot: str) -> tuple[dict, dict]:
     return walk, run
 
 
-def actor_terms(robot: str, noisy: bool):
-    """Actor observation (AGENTS.md actor inputs). 166 dims."""
+def actor_terms(robot: str, noisy: bool, lin_vel: bool = False):
+    """Actor observation (AGENTS.md actor inputs). 166 dims; +3 (true lin vel, sim-only) with `lin_vel`, used only
+    by translators whose source policy needs it."""
     from mjlab.managers.observation_manager import ObservationTermCfg as Obs
     from mjlab.tasks.velocity import mdp
     from mjlab.utils.noise import UniformNoiseCfg as Unoise
 
     n = (lambda v: v) if noisy else (lambda v: 0.0)
-    return {
+    terms = {
         "base_ang_vel": Obs(func=mdp.builtin_sensor, params={"sensor_name": "robot/imu_ang_vel"},
                             noise=Unoise(n_min=-0.2, n_max=0.2) if noisy else None),
         "projected_gravity": Obs(func=mdp.projected_gravity, noise=Unoise(n_min=-0.05, n_max=0.05) if noisy else None),
@@ -68,9 +69,12 @@ def actor_terms(robot: str, noisy: bool):
         "joint_mask": Obs(func=st.slot_mask, params={"robot": robot}),
         "body_descriptor": Obs(func=st.body_descriptor, params={"robot": robot}),
     }
+    if lin_vel:  # last, so the first 166 dims keep our layout
+        terms["lin_vel"] = Obs(func=st.scaled_lin_vel, params={"robot": robot, "noise": n(0.5)})
+    return terms
 
 
-def make_cfg(robot: str, play: bool = False, body_dr: bool = False):
+def make_cfg(robot: str, play: bool = False, body_dr: bool = False, actor_lin_vel: bool = False):
     from mjlab.managers.observation_manager import ObservationGroupCfg, ObservationTermCfg as Obs
     from mjlab.managers.event_manager import EventTermCfg
     from mjlab.managers.reward_manager import RewardTermCfg
@@ -135,7 +139,7 @@ def make_cfg(robot: str, play: bool = False, body_dr: bool = False):
         "foot_contact_forces": Obs(func=mdp.foot_contact_forces, params={"sensor_name": "feet_ground_contact"}),
     }
     cfg.observations = {
-        "actor": ObservationGroupCfg(terms=actor_terms(robot, noisy=not play), concatenate_terms=True,
+        "actor": ObservationGroupCfg(terms=actor_terms(robot, noisy=not play, lin_vel=actor_lin_vel), concatenate_terms=True,
                                      enable_corruption=not play),
         # Critic-only sanitize: contact-buffer overflow can make foot_contact_forces NaN while qpos stays finite
         # (nan_detection cannot see it). Zeroes only non-finite entries; the actor and eval are unaffected.
@@ -205,10 +209,10 @@ def make_cfg(robot: str, play: bool = False, body_dr: bool = False):
 
 
 def make_env(robot: str, num_envs: int, device: str, seed: int, play: bool = False, render: bool = False,
-             body_dr: bool = False):
+             body_dr: bool = False, actor_lin_vel: bool = False):
     from mjlab.envs import ManagerBasedRlEnv
 
-    cfg = make_cfg(robot, play=play, body_dr=body_dr)
+    cfg = make_cfg(robot, play=play, body_dr=body_dr, actor_lin_vel=actor_lin_vel)
     cfg.scene.num_envs = num_envs
     cfg.seed = seed
     return ManagerBasedRlEnv(cfg=cfg, device=device, render_mode="rgb_array" if render else None)

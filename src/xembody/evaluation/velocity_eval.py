@@ -31,12 +31,12 @@ def command_set(robot: str) -> np.ndarray:
     return np.concatenate([lo + u * (hi - lo), np.zeros((N_STAND, 3))], 0).astype(np.float32)
 
 
-def eval_cfg(robot: str, delay_steps: int):
+def eval_cfg(robot: str, delay_steps: int, actor_lin_vel: bool = False):
     import dataclasses
 
     from xembody.envs.velocity import make_cfg
 
-    return apply_eval_overrides(make_cfg(robot, play=True), delay_steps)
+    return apply_eval_overrides(make_cfg(robot, play=True, actor_lin_vel=actor_lin_vel), delay_steps)
 
 
 def apply_eval_overrides(cfg, delay_steps: int):
@@ -56,7 +56,8 @@ def apply_eval_overrides(cfg, delay_steps: int):
 
 
 @torch.no_grad()
-def evaluate(robot: str, policy, num_envs: int, device: str, seed: int, delay_ms: float, cfg=None, wrap=None) -> dict:
+def evaluate(robot: str, policy, num_envs: int, device: str, seed: int, delay_ms: float, cfg=None, wrap=None,
+             actor_lin_vel: bool = False) -> dict:
     """`cfg`/`wrap` default to our slot-space task; pass a stock task cfg (already through
     `apply_eval_overrides`) and its VecEnv wrapper to score a stock policy with the same protocol."""
     from mjlab.envs import ManagerBasedRlEnv
@@ -65,7 +66,7 @@ def evaluate(robot: str, policy, num_envs: int, device: str, seed: int, delay_ms
     from xembody.envs.wrappers import MaskedVecEnv
 
     delay_steps = int(round(delay_ms / 5.0))  # 200 Hz physics
-    cfg = cfg if cfg is not None else eval_cfg(robot, delay_steps)
+    cfg = cfg if cfg is not None else eval_cfg(robot, delay_steps, actor_lin_vel)
     cfg.scene.num_envs = num_envs
     cfg.seed = seed
     wrap = wrap or (lambda e: MaskedVecEnv(e, robot=robot))

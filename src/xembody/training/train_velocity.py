@@ -70,7 +70,11 @@ def agent_cfg(args) -> dict:
     cfg.obs_groups = {"actor": ("actor",), "critic": ("critic",)}
     d = dataclasses.asdict(cfg)
     if getattr(args, "policy", "mlp") == "translator":
+        from xembody.policies.foreign import ACTOR_DIM, LIN_VEL_DIM, needs_lin_vel
+
         d["actor"]["source_ckpts"] = list(args.source_ckpt)
+        # Adapters read the actor obs the training sources need (166, +3 lin vel for e.g. stock mjlab sources).
+        d["actor"]["adapter_obs_dim"] = ACTOR_DIM + (LIN_VEL_DIM if needs_lin_vel(args.source_ckpt) else 0)
         d["actor"]["distribution_cfg"]["init_std"] = args.translator_init_std
         if getattr(args, "translator_gain", "none") == "scale":  # runs before the flag existed: none
             d["actor"]["act_gain"] = rm_translator_gain(args)
@@ -81,7 +85,10 @@ def rm_translator_gain(args) -> list[float]:
     """Per-slot gain from the training sources' robot (read from each source run's run.json) to the target."""
     from xembody.envs import robots_mjlab as rm
 
-    src = {json.loads((Path(c).parent / "run.json").read_text())["args"]["robots"] for c in args.source_ckpt}
+    from xembody.policies.foreign import source_robot
+
+    src = {source_robot(c) or json.loads((Path(c).parent / "run.json").read_text())["args"]["robots"]
+           for c in args.source_ckpt}
     assert len(src) == 1 and "," not in next(iter(src)), f"translator gain needs one source robot, got {src}"
     return rm.translator_gain(next(iter(src)), args.robots)
 
@@ -135,11 +142,13 @@ def export_onnx(runner, out: Path, robots: list[str], policy: str) -> None:
     mlp.fixed = None
 
 
-def build_env(robots: list[str], num_envs: int, device: str, seed: int, body_dr: bool = False, n_sources: int = 0):
+def build_env(robots: list[str], num_envs: int, device: str, seed: int, body_dr: bool = False, n_sources: int = 0,
+              actor_lin_vel: bool = False):
     from xembody.envs.velocity import make_env
     from xembody.envs.wrappers import MaskedVecEnv, MultiRobotVecEnv
 
-    envs = [MaskedVecEnv(make_env(r, num_envs, device, seed + 1000 * i, body_dr=body_dr), robot=r, n_sources=n_sources)
+    envs = [MaskedVecEnv(make_env(r, num_envs, device, seed + 1000 * i, body_dr=body_dr, actor_lin_vel=actor_lin_vel),
+                         robot=r, n_sources=n_sources)
             for i, r in enumerate(robots)]
     return envs[0] if len(envs) == 1 else MultiRobotVecEnv(envs)
 
@@ -157,7 +166,8 @@ def main(argv=None) -> None:
     ap.add_argument("--policy", choices=sorted(POLICIES), default="mlp")
     ap.add_argument("--init-ckpt", default=None, help="V6: start actor+critic from this checkpoint")
     ap.add_argument("--source-ckpt", action="append", default=[],
-                    help="translator: frozen source policy checkpoint (repeat for several sources)")
+                    help="translator: frozen source policy checkpoint (repeat for several sources); a foreign "
+                         "policy as <spec.yaml>:<ckpt> (configs/policies/)")
     ap.add_argument("--translator-init-std", type=float, default=0.3, help="translator: initial action std")
     ap.add_argument("--translator-gain", choices=("none", "scale"), default="none",
                     help="translator: fixed per-slot action gain s_src/s_tgt (target-only slots 0); see robots_mjlab")
@@ -179,8 +189,12 @@ def main(argv=None) -> None:
     if args.policy == "translator":
         assert args.source_ckpt and len(robots) == 1, "translator: one target robot and >= 1 --source-ckpt"
         assert not args.init_ckpt, "translator trains new adapters; --init-ckpt is for V6"
+    from xembody.policies.foreign import needs_lin_vel
+
+    lin_vel = args.policy == "translator" and needs_lin_vel(args.source_ckpt)
+    meta["actor_lin_vel_sim_only"] = lin_vel
     env = build_env(robots, args.num_envs, args.device, args.seed, body_dr=args.body_dr,
-                    n_sources=len(args.source_ckpt) if args.policy == "translator" else 0)
+                    n_sources=len(args.source_ckpt) if args.policy == "translator" else 0, actor_lin_vel=lin_vel)
     t_env = time.time() - t0
     runner = MjlabOnPolicyRunner(env, agent_cfg(args), str(out), args.device)
     if args.init_ckpt:

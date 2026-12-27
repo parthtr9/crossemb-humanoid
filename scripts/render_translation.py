@@ -4,7 +4,8 @@ Each panel is one robot running one ONNX policy (slot-space actor obs, as `eval_
 All panels get the same command schedule, in G1 units; linear commands are scaled per robot by
 sqrt(leg length) as in training. Typical use: a G1 policy on G1 next to the same policy translated onto K1.
 
-  # 1) export a translated policy: translator run + any compatible source checkpoint (CPU, no GPU needed)
+  # 1) export a translated policy: translator run + any compatible source checkpoint (CPU, no GPU needed);
+  #    a foreign policy is given as <spec.yaml>:<ckpt> (configs/policies/)
   PYTHONPATH=src python scripts/render_translation.py --export \
       --translator-run experiments/p1_x2_k1_s0 --source-ckpt experiments/p1_v1_g1_s2/model_29999.pt \
       --onnx-out experiments/videos/g1s2_on_k1.onnx
@@ -51,7 +52,7 @@ SCHEDULE = [
 ROOT_BODY = {"g1": "pelvis", "k1": "trunk"}
 
 
-def export_translated(translator_run: Path, source_ckpt: Path, onnx_out: Path) -> None:
+def export_translated(translator_run: Path, source_ckpt: str, onnx_out: Path) -> None:
     """Composite ONNX (adapters + frozen source) for `source_ckpt`, on the translator's target robot.
 
     Translator run.json stores its training sources as outputs/<run>/...; resolve them against experiments/.
@@ -60,7 +61,9 @@ def export_translated(translator_run: Path, source_ckpt: Path, onnx_out: Path) -
 
     meta = json.loads((translator_run / "run.json").read_text())
     robot = meta["args"]["robots"]
-    translator_run, source_ckpt, onnx_out = (p.resolve() for p in (translator_run, source_ckpt, onnx_out))
+    translator_run, onnx_out = translator_run.resolve(), onnx_out.resolve()
+    # "<spec.yaml>:<ckpt>" (foreign) or "<ckpt>": make each part absolute before changing directory
+    source_ckpt = ":".join(str(Path(p).resolve()) for p in source_ckpt.split(":"))
     onnx_out.parent.mkdir(parents=True, exist_ok=True)
     cwd = os.getcwd()
     with tempfile.TemporaryDirectory() as t:
@@ -90,7 +93,10 @@ class Panel:
 
         self.robot, self.label, self.onnx = robot, label, onnx
         self.policy = me.onnx_policy(onnx)
-        self.sim = me.TestSim(robot, me.training_params(robot), delay_ms)
+        from xembody.policies.foreign import ACTOR_DIM
+
+        self.sim = me.TestSim(robot, me.training_params(robot), delay_ms,
+                              lin_vel=getattr(self.policy, "in_dim", ACTOR_DIM) > ACTOR_DIM)
         self.sim.reset()
         self.k = rm.speed_scale(robot)
         m = self.sim.m
@@ -192,7 +198,7 @@ def main() -> None:
     a = ap.parse_args()
     if a.export:
         assert a.translator_run and a.source_ckpt and a.onnx_out, "--export needs --translator-run --source-ckpt --onnx-out"
-        export_translated(Path(a.translator_run), Path(a.source_ckpt), Path(a.onnx_out))
+        export_translated(Path(a.translator_run), a.source_ckpt, Path(a.onnx_out))
         return
     assert a.panel, "give at least one --panel"
     wh = tuple(int(x) for x in a.size.split("x"))

@@ -26,9 +26,14 @@ def load_policy(run_dir: Path, robot: str, device: str, align_normalizer: bool =
 
     from xembody.training.train_velocity import agent_cfg, build_env
 
+    from xembody.policies.foreign import needs_lin_vel
+
     meta = json.loads((run_dir / "run.json").read_text())
     a = argparse.Namespace(**meta["args"])
-    env = build_env([robot], 2, device, seed=0)
+    # Actor obs gets the (sim-only) lin vel dims if a training or swapped-in source policy needs them.
+    srcs = list(getattr(a, "source_ckpt", []) or []) + ([source_ckpt] if source_ckpt else [])
+    meta["actor_lin_vel"] = getattr(a, "policy", "mlp") == "translator" and needs_lin_vel(srcs)
+    env = build_env([robot], 2, device, seed=0, actor_lin_vel=meta["actor_lin_vel"])
     runner = MjlabOnPolicyRunner(env, agent_cfg(a), None, device)
     ck = run_dir / checkpoint if checkpoint else last_ckpt(run_dir)
     runner.load(str(ck), load_cfg={"actor": True}, map_location=device)
@@ -64,7 +69,8 @@ def main() -> None:
     ap.add_argument("--checkpoint", default=None,
                     help="fixed-budget point, e.g. model_6000.pt (learning curves / equal budget); default: last")
     ap.add_argument("--source-ckpt", default=None,
-                    help="translator: run with this source policy instead of its training source (zero-shot reuse)")
+                    help="translator: run with this source policy instead of its training source (zero-shot reuse); "
+                         "a foreign policy as <spec.yaml>:<ckpt>")
     ap.add_argument("--export-onnx", default=None,
                     help="translator: also write the composite (adapters + source) ONNX to <run-dir>/<this name>")
     ap.add_argument("--align-normalizer", action="store_true",
@@ -80,7 +86,7 @@ def main() -> None:
                                        args.source_ckpt, run_dir / args.export_onnx if args.export_onnx else None)
         seed = 10_000 + int(meta["args"]["seed"])
         for d in (float(x) for x in args.delays_ms.split(",")):
-            r = evaluate(robot, policy, args.num_envs, args.device, seed, d)
+            r = evaluate(robot, policy, args.num_envs, args.device, seed, d, actor_lin_vel=meta["actor_lin_vel"])
             r["checkpoint"] = ck.name
             print(json.dumps(r))
             results.append(r)

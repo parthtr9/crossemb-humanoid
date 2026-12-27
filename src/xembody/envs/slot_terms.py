@@ -109,6 +109,15 @@ def scaled_command(env, robot: str, command_name: str = "twist") -> torch.Tensor
     return torch.cat([c[:, :2] / s, c[:, 2:]], dim=-1)
 
 
+def scaled_lin_vel(env, robot: str, noise: float = 0.0) -> torch.Tensor:
+    """True body linear velocity (IMU site frame) / speed_scale. Sim-only: actor obs only for translators whose
+    source policy needs it (policies/foreign.py); our own policies never see it."""
+    from mjlab.tasks.velocity import mdp
+
+    v = _noise(mdp.builtin_sensor(env, sensor_name="robot/imu_lin_vel"), noise)
+    return v / _idx(env, robot).speed
+
+
 def slot_mask(env, robot: str) -> torch.Tensor:
     m = _idx(env, robot).mask
     return m.expand(env.num_envs, -1)
