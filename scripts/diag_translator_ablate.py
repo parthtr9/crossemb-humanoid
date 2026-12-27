@@ -47,10 +47,13 @@ def main() -> None:
     def patched_one(self, i, x, z):
         if mode["v"] == "base":
             return orig_one(self, i, x, z)
-        pm = self.pin_mask[i]
-        src_in = pm * self.pin_val[i] + (1 - pm) * (x * self.in_gain + self.obs_res(z))
+        pm = self.pin_mask[i]  # mirrors TranslatorNet._one
+        xa = x[:, : self.obs_dim]
+        src_in = pm * self.pin_val[i] + (1 - pm) * (xa * self.in_gain + self.obs_res(z))
+        if x.shape[-1] > self.obs_dim:
+            src_in = torch.cat([src_in, x[:, self.obs_dim :]], dim=-1)
         s = self.sources[i]
-        a = self.act_gain * s.mlp(s.obs_normalizer(src_in))
+        a = self.act_gain * s.mlp(s.obs_normalizer(src_in[:, : s.in_dim]))
         if mode["v"] == "zero":
             a = torch.zeros_like(a)
         elif mode["v"] == "shuffle":
@@ -66,7 +69,8 @@ def main() -> None:
     for v in args.variants.split(","):
         mode["v"] = v
         torch.manual_seed(seed)
-        r = evaluate(args.robot, policy, args.num_envs, "cpu", seed, args.delay_ms)
+        r = evaluate(args.robot, policy, args.num_envs, "cpu", seed, args.delay_ms,
+                     actor_lin_vel=meta.get("actor_lin_vel", False))
         r.update(variant=v, checkpoint=ck.name)
         print(json.dumps(r), flush=True)
         results.append(r)

@@ -16,6 +16,8 @@ services:
     sync:
       - source: .
         target: /workspace/project
+        # experiments/ holds local copies of run outputs (GBs): never upload; copy needed files to outputs/ by hand
+        exclude: ["experiments/**", "MUJOCO_LOG.TXT"]
 
   # Official G1 SONIC sim2sim stack (C++ g1_deploy + TensorRT 10.13 + MuJoCo loop). Profile "g1".
   # SIMULATION ONLY: deploy runs with the loopback interface; no robot exists on Antioch's network.
@@ -29,6 +31,8 @@ services:
     sync:
       - source: .
         target: /workspace/project
+        # experiments/ holds local copies of run outputs (GBs): never upload; copy needed files to outputs/ by hand
+        exclude: ["experiments/**", "MUJOCO_LOG.TXT"]
 
 suites:
   smoke:
