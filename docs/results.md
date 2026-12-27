@@ -491,3 +491,21 @@ Too-good check on held-out s2, per seed (CPU mjlab, 128 envs, 20 ms; `diag_trans
 - **All three seeds meet the proposed bar (≤1.3× V1, <5% falls, both sims) on every held-out source, at 20 and 40 ms.** Spread across seeds ≤ 0.009 mjlab, ≤ 0.022 MuJoCo.
 - The source policy is essential in every seed.
 - Limitations: one fully held-out final policy (V1-K1 s2) plus two s0 checkpoints; all sources share the V1 recipe and architecture, so "unseen policy" is still a weak test; the G1 → K1 direction (X2) is 1.28× / 1.33× and borderline; MuJoCo baseline seed 0 only; sim only.
+
+## Bring your own policy (BYOP) — 2026-12-26
+Foreign source: stock mjlab G1 velocity policy (`p1_stock_g1_s0`, model_29999.pt), plugged in through `configs/policies/mjlab_stock_g1.yaml` + `policies/foreign.py` (code `842f458`). It reads the true base linear velocity, given as sim-only extra obs.
+
+Wrapper check (CPU mjlab, 256 envs, 20 ms, eval seed 10000): stock natively in its own task 0.0885 (0% falls); through ForeignSource on our G1 env with our eval's PD-gain randomization removed 0.0891 (0%). With our eval protocol unchanged (PD gains x0.8–1.2 at startup, which stock never trained with): 0.112 (0.4%). MuJoCo (nominal, 64 episodes): 0.090 (0%).
+Side finding: the earlier "V1-G1 is 1.148x stock" compared V1 under our eval (with PD-gain DR) against stock under its own (without). Not apples to apples; our internal comparisons are unaffected.
+
+### B0: X2 G1 → K1 translators zero-shot on the stock G1 policy
+`experiments/byop_b0/run_b0.sh`: `eval_velocity.py --run-dir outputs/p1_x2_k1_s<N> --robots k1 --device cpu --num-envs 256 --delays-ms 20 --source-ckpt configs/policies/mjlab_stock_g1.yaml:<stock ckpt> --export-onnx policy_src_stock.onnx --out eval_src_stock_cpu.json`, then `eval_velocity_mujoco.py ... --onnx policy_src_stock.onnx` (64 episodes). Eval seed 10000 + seed.
+
+| K1 lin_err at 20 ms (falls) | s0 | s1 | s2 | Mean | × V1-K1 |
+|---|---|---|---|---|---|
+| mjlab (CPU, 256 envs) | 0.346 (37.1%) | 0.311 (16.4%) | 0.395 (32.4%) | 0.351 (28.6%) | 2.97 |
+| MuJoCo | 0.342 (42.2%) | 0.294 (18.8%) | 0.393 (37.5%) | 0.343 (32.8%) | 2.93 |
+
+For comparison, the same translators on held-out V1-G1 s2: 0.151 mjlab, under 1% falls.
+- **Zero-shot to a foreign policy fails.** Translators trained only on V1-family sources do not generalize to a policy from a different recipe and obs layout. Expected: B1 trains with the stock policy among the sources.
+- Video: `experiments/videos/stock_g1_to_k1_x2s1_zeroshot.mp4` (not tracked).
