@@ -509,3 +509,27 @@ Side finding: the earlier "V1-G1 is 1.148x stock" compared V1 under our eval (wi
 For comparison, the same translators on held-out V1-G1 s2: 0.151 mjlab, under 1% falls.
 - **Zero-shot to a foreign policy fails.** Translators trained only on V1-family sources do not generalize to a policy from a different recipe and obs layout. Expected: B1 trains with the stock policy among the sources.
 - Video: `experiments/videos/stock_g1_to_k1_x2s1_zeroshot.mp4` (not tracked).
+
+### B1: G1 → K1 translator trained with V1-G1 s0 + stock mjlab G1 — 2026-12-27
+`p1_b1_k1_s{0,1,2}` (`experiments/byop_b1/b1_chain.sh`): `--source-ckpt outputs/p1_v1_g1_s0/model_29999.pt --source-ckpt configs/policies/mjlab_stock_g1.yaml:outputs/p1_stock_g1_s0/model_29999.pt --translator-gain scale --translator-init-std 1.0`, 12k iterations. Actor obs include the sim-only lin vel (run.json `actor_lin_vel_sim_only: true`). src_sha256 `707f75dd…` (= `src/` at `842f458`). Train 2.50 / 2.62 / 2.66 GPU-h (session ses-7J1F…). Eval: mjlab 1024 envs, eval seed 10000 + seed; MuJoCo 64 episodes (`experiments/byop_b1/checks.sh`). Baselines at 20 ms: V1-K1 0.118 mjlab (3 seeds), 0.117 MuJoCo (seed 0).
+
+K1 lin_err at 20 ms, seeds 0 / 1 / 2 (mean). Falls ≤ 0.6% in every cell at 20 ms.
+
+| Source fed in | mjlab | MuJoCo | × V1-K1 mjlab / MuJoCo | X2 mjlab (V1 s0+s1 sources) |
+|---|---|---|---|---|
+| V1-G1 s0 (trained on) | 0.122 / 0.114 / 0.118 (0.118) | 0.118 / 0.111 / 0.118 (0.116) | 1.00 / 0.99 | 0.130 |
+| stock mjlab G1 (trained on, foreign) | 0.124 / 0.122 / 0.123 (0.123) | 0.124 / 0.117 / 0.122 (0.121) | 1.04 / 1.03 | 0.351 zero-shot (28.6% falls) |
+| **V1-G1 s1 (held out)** | 0.137 / 0.136 / 0.145 (0.139) | 0.139 / 0.134 / 0.148 (0.140) | **1.18 / 1.20** | trained on |
+| **V1-G1 s2 (held out)** | 0.132 / 0.123 / 0.140 (0.132) | 0.127 / 0.122 / 0.142 (0.130) | **1.12 / 1.11** | 0.151 (1.28×) |
+| V1-G1 s0 @10k (held out) | 0.133 / 0.133 / 0.133 (0.133) | 0.135 / 0.130 / 0.135 (0.133) | 1.13 / 1.14 | 0.132 |
+| V1-G1 s0 @20k (held out) | 0.146 / 0.140 / 0.144 (0.143) | 0.145 / 0.140 / 0.146 (0.143) | 1.21 / 1.22 | 0.137 |
+
+0 / 40 ms: falls ≤ 2.0% everywhere (max: s2 seed 0 at 0 ms, mjlab); 40 ms held-out s2 0.148 mjlab, 0.150 MuJoCo.
+
+Too-good check, held-out s2 (`experiments/byop_b1/ablate.sh`, CPU mjlab, 128 envs, 20 ms): base 0.134 / 0.122 / 0.143 (0%); source output zeroed 0.550 / 0.552 / 0.550 (46 / 52 / 48% falls: K1 can partly stand, cannot walk); shuffled 0.570 / 0.567 / 0.562 (100%). The source carries the walking.
+
+- **The stock (foreign) policy now runs on K1 at 1.04× scratch, 0% falls, in both sims** (zero-shot X2: 2.97×, 29% falls). It was in the training set, so this is not yet a held-out foreign policy.
+- **Held-out V1 policies transfer better than with X2** (s2: 1.12× vs 1.28×) although B1 saw only one V1 policy. A second, different training source seems to help more than a second V1 seed. One comparison, X2 used the older recipe (6k, std 0.3, no gain), so the recipe is confounded.
+- Against the proposed bar (≤1.3×, <5% falls, both sims; not confirmed by Parth): every held-out source passes.
+- Limitations: no held-out foreign policy yet (only one foreign policy exists); the stock source gets the true lin vel (sim-only); MuJoCo baseline seed 0 only; sim only.
+- Video: `experiments/videos/stock_g1_to_k1_b1s0.mp4` (stock on G1 | K1 via B1 | K1 zero-shot via X2; not tracked).

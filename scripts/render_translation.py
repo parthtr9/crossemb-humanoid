@@ -68,6 +68,7 @@ def export_translated(translator_run: Path, source_ckpt: str, onnx_out: Path) ->
     cwd = os.getcwd()
     with tempfile.TemporaryDirectory() as t:
         os.symlink(ROOT / "experiments", Path(t) / "outputs")
+        os.symlink(ROOT / "configs", Path(t) / "configs")  # foreign sources store their spec as configs/policies/...
         os.chdir(t)
         try:
             load_policy(translator_run, robot, "cpu", source_ckpt=str(source_ckpt), export_onnx=onnx_out)
