@@ -1,0 +1,75 @@
+{
+  "video": "experiments/videos/g1s2_to_k1_x2s0.mp4",
+  "delay_ms": 20.0,
+  "camera": "same",
+  "schedule_g1_units": [
+    [
+      2.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      4.0,
+      0.8,
+      0.0,
+      0.0
+    ],
+    [
+      3.0,
+      0.5,
+      0.0,
+      0.6
+    ],
+    [
+      3.0,
+      0.0,
+      0.3,
+      0.0
+    ],
+    [
+      3.0,
+      -0.5,
+      0.0,
+      0.0
+    ],
+    [
+      3.0,
+      1.2,
+      0.0,
+      0.0
+    ],
+    [
+      2.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  ],
+  "seconds": 20.0,
+  "command": "scripts/render_translation.py --panel g1:experiments/p1_v1_g1_s2/policy.onnx:G1, source policy (V1-G1 s2, unseen by translator) --panel k1:experiments/videos/g1s2_on_k1_x2s0.onnx:K1, translated (X2 s0) --panel k1:experiments/p1_v1_g1_s2/policy.onnx:K1, joint map only (V2) --out experiments/videos/g1s2_to_k1_x2s0.mp4",
+  "panels": [
+    {
+      "robot": "g1",
+      "label": "G1, source policy (V1-G1 s2, unseen by translator)",
+      "onnx": "experiments/p1_v1_g1_s2/policy.onnx",
+      "fell_at_s": null,
+      "lin_err_while_up": 0.17714216110185052
+    },
+    {
+      "robot": "k1",
+      "label": "K1, translated (X2 s0)",
+      "onnx": "experiments/videos/g1s2_on_k1_x2s0.onnx",
+      "fell_at_s": null,
+      "lin_err_while_up": 0.23919148890944283
+    },
+    {
+      "robot": "k1",
+      "label": "K1, joint map only (V2)",
+      "onnx": "experiments/p1_v1_g1_s2/policy.onnx",
+      "fell_at_s": 0.28,
+      "lin_err_while_up": 0.8545390432596697
+    }
+  ],
+  "note": "one rollout per panel; visualization, not an eval"
+}

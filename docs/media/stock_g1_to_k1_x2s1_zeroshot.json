@@ -1,0 +1,68 @@
+{
+  "video": "experiments/videos/stock_g1_to_k1_x2s1_zeroshot.mp4",
+  "delay_ms": 20.0,
+  "camera": "same",
+  "schedule_g1_units": [
+    [
+      2.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    [
+      4.0,
+      0.8,
+      0.0,
+      0.0
+    ],
+    [
+      3.0,
+      0.5,
+      0.0,
+      0.6
+    ],
+    [
+      3.0,
+      0.0,
+      0.3,
+      0.0
+    ],
+    [
+      3.0,
+      -0.5,
+      0.0,
+      0.0
+    ],
+    [
+      3.0,
+      1.2,
+      0.0,
+      0.0
+    ],
+    [
+      2.0,
+      0.0,
+      0.0,
+      0.0
+    ]
+  ],
+  "seconds": 20.0,
+  "command": "scripts/render_translation.py --panel g1:experiments/byop_b0/stock_g1_slot.onnx:G1, stock mjlab policy (foreign, never seen by translator) --panel k1:experiments/p1_x2_k1_s1/policy_src_stock.onnx:K1, translated zero-shot (X2 s1) --out experiments/videos/stock_g1_to_k1_x2s1_zeroshot.mp4",
+  "panels": [
+    {
+      "robot": "g1",
+      "label": "G1, stock mjlab policy (foreign, never seen by translator)",
+      "onnx": "experiments/byop_b0/stock_g1_slot.onnx",
+      "fell_at_s": null,
+      "lin_err_while_up": 0.16388396274448036
+    },
+    {
+      "robot": "k1",
+      "label": "K1, translated zero-shot (X2 s1)",
+      "onnx": "experiments/p1_x2_k1_s1/policy_src_stock.onnx",
+      "fell_at_s": null,
+      "lin_err_while_up": 0.2536831718009896
+    }
+  ],
+  "note": "one rollout per panel; visualization, not an eval"
+}
