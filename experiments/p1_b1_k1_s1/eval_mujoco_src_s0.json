@@ -1,0 +1,52 @@
+{
+  "run_dir": "experiments/p1_b1_k1_s1",
+  "eval_code": {
+    "git_commit": "ba532b22d6f4eda0ac7250316c5bf0c40003f22f",
+    "src_sha256": "707f75dd4da9462eb179a14cc0088940d0f735d8ea725c51ea3a927685b96947"
+  },
+  "command": "python scripts/eval_velocity_mujoco.py --run-dir experiments/p1_b1_k1_s1 --robots k1 --delays-ms 0,20,40",
+  "results": [
+    {
+      "robot": "k1",
+      "delay_ms": 0.0,
+      "episodes": 64,
+      "sim": "mujoco-cpu",
+      "lin_err": 0.0957984685838551,
+      "yaw_err": 0.08349162342164854,
+      "fall_rate": 0.0,
+      "torque_sat": 0.0023082386363636365,
+      "lin_err_standing": 0.0001386815842744328,
+      "model_force_cap_below_training": false,
+      "policy": "policy_src_s0.onnx",
+      "wall_s": 35.84108209609985
+    },
+    {
+      "robot": "k1",
+      "delay_ms": 20.0,
+      "episodes": 64,
+      "sim": "mujoco-cpu",
+      "lin_err": 0.11116357837653659,
+      "yaw_err": 0.09216183540796588,
+      "fall_rate": 0.0,
+      "torque_sat": 0.002890625,
+      "lin_err_standing": 0.00013064076369151954,
+      "model_force_cap_below_training": false,
+      "policy": "policy_src_s0.onnx",
+      "wall_s": 38.00760793685913
+    },
+    {
+      "robot": "k1",
+      "delay_ms": 40.0,
+      "episodes": 64,
+      "sim": "mujoco-cpu",
+      "lin_err": 0.13610073396874506,
+      "yaw_err": 0.14851787658863616,
+      "fall_rate": 0.0,
+      "torque_sat": 0.003774147727272727,
+      "lin_err_standing": 7.745443426284688e-05,
+      "model_force_cap_below_training": false,
+      "policy": "policy_src_s0.onnx",
+      "wall_s": 41.05937910079956
+    }
+  ]
+}

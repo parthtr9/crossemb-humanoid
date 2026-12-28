@@ -1,0 +1,102 @@
+{
+  "band_release": {
+    "mode": "lower",
+    "resets": 0,
+    "min_z": 0.7698
+  },
+  "clips": [
+    {
+      "clip": "walking_quip_360_R_002__A428",
+      "seconds": 11.6,
+      "resets": 0,
+      "min_pelvis_z": 0.735,
+      "mean_pelvis_z": 0.771
+    },
+    {
+      "clip": "walking_quip_360_R_002__A428_M",
+      "seconds": 11.6,
+      "resets": 0,
+      "min_pelvis_z": 0.734,
+      "mean_pelvis_z": 0.772
+    },
+    {
+      "clip": "tired_one_leg_jumping_R_001__A359",
+      "seconds": 12.5,
+      "resets": 0,
+      "min_pelvis_z": 0.636,
+      "mean_pelvis_z": 0.771
+    },
+    {
+      "clip": "tired_one_leg_jumping_R_001__A359_M",
+      "seconds": 12.5,
+      "resets": 0,
+      "min_pelvis_z": 0.64,
+      "mean_pelvis_z": 0.767
+    },
+    {
+      "clip": "neutral_kick_R_001__A543_M",
+      "seconds": 5.8,
+      "resets": 0,
+      "min_pelvis_z": 0.744,
+      "mean_pelvis_z": 0.779
+    },
+    {
+      "clip": "macarena_001__A545",
+      "seconds": 30.0,
+      "resets": 0,
+      "min_pelvis_z": 0.657,
+      "mean_pelvis_z": 0.77
+    },
+    {
+      "clip": "dance_in_da_party_001__A464",
+      "seconds": 12.5,
+      "resets": 0,
+      "min_pelvis_z": 0.676,
+      "mean_pelvis_z": 0.752
+    },
+    {
+      "clip": "tired_forward_lunge_R_001__A359_M",
+      "seconds": 18.7,
+      "resets": 0,
+      "min_pelvis_z": 0.502,
+      "mean_pelvis_z": 0.712
+    },
+    {
+      "clip": "squat_001__A359",
+      "seconds": 11.0,
+      "resets": 0,
+      "min_pelvis_z": 0.449,
+      "mean_pelvis_z": 0.685
+    },
+    {
+      "clip": "dance_in_da_party_001__A464_M",
+      "seconds": 12.5,
+      "resets": 0,
+      "min_pelvis_z": 0.669,
+      "mean_pelvis_z": 0.753
+    },
+    {
+      "clip": "neutral_kick_R_001__A543",
+      "seconds": 5.8,
+      "resets": 0,
+      "min_pelvis_z": 0.733,
+      "mean_pelvis_z": 0.779
+    },
+    {
+      "clip": "forward_lunge_R_001__A359_M",
+      "seconds": 10.5,
+      "resets": 0,
+      "min_pelvis_z": 0.541,
+      "mean_pelvis_z": 0.72
+    },
+    {
+      "clip": "macarena_001__A545_M",
+      "seconds": 30.0,
+      "resets": 0,
+      "min_pelvis_z": 0.659,
+      "mean_pelvis_z": 0.769
+    }
+  ],
+  "after_stop_resets": 1,
+  "clips_without_fall": 13
+}

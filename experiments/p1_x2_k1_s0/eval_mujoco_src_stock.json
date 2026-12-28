@@ -1,0 +1,24 @@
+{
+  "run_dir": "experiments/p1_x2_k1_s0",
+  "eval_code": {
+    "git_commit": "8208845058a55e6766f29473e287500b82e52bdb",
+    "src_sha256": "707f75dd4da9462eb179a14cc0088940d0f735d8ea725c51ea3a927685b96947"
+  },
+  "command": "python scripts/eval_velocity_mujoco.py --run-dir experiments/p1_x2_k1_s0 --robots k1 --delays-ms 20",
+  "results": [
+    {
+      "robot": "k1",
+      "delay_ms": 20.0,
+      "episodes": 64,
+      "sim": "mujoco-cpu",
+      "lin_err": 0.34192010268597534,
+      "yaw_err": 0.28081407538900216,
+      "fall_rate": 0.421875,
+      "torque_sat": 0.0031684075099762316,
+      "lin_err_standing": 0.034496238697483764,
+      "model_force_cap_below_training": false,
+      "policy": "policy_src_stock.onnx",
+      "wall_s": 34.323569774627686
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "run_dir": "outputs/p1_v1_k1_s2",
+  "train_meta": {
+    "args": {
+      "run_id": "p1_v1_k1_s2",
+      "robots": "k1",
+      "seed": 2,
+      "iters": 30000,
+      "num_envs": 4096,
+      "save_interval": 500,
+      "device": "cuda:0",
+      "body_dr": false,
+      "policy": "mlp",
+      "init_ckpt": null,
+      "source_ckpt": [],
+      "translator_init_std": 0.3,
+      "out_root": "/workspace/project/outputs"
+    },
+    "robots": [
+      "k1"
+    ],
+    "code": {
+      "git_commit": null,
+      "src_sha256": "da7519b4019db5fa2175d2f45e94940677fd82ef40b8770a41fbd261ee7578d8"
+    },
+    "versions": {
+      "python": "3.12.3",
+      "mjlab": "1.6.0",
+      "mujoco": "3.11.0",
+      "mujoco-warp": "3.11.0",
+      "warp-lang": "1.15.0",
+      "rsl-rl-lib": "5.5.0",
+      "torch": "2.11.0"
+    },
+    "host": "antioch-1eea8b2ef75848b6989589748324f4bd-services-3311797493",
+    "cuda_visible_devices": null,
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "timing": {
+      "env_build_s": 15.551889181137085,
+      "train_s": 21555.04616355896,
+      "s_per_iter": 0.7185015387852987,
+      "env_steps": 2949120000
+    }
+  },
+  "eval_cmd": "scripts/eval_velocity.py --run-dir outputs/p1_v1_k1_s2 --robots k1",
+  "results": [
+    {
+      "robot": "k1",
+      "delay_ms": 0.0,
+      "seed": 10002,
+      "num_envs": 1024,
+      "lin_err": 0.10451212525367737,
+      "yaw_err": 0.10207879543304443,
+      "fall_rate": 0.0,
+      "torque_sat": 0.0021116832386363638,
+      "lin_err_standing": 9.862861770670861e-05,
+      "checkpoint": "model_29999.pt"
+    },
+    {
+      "robot": "k1",
+      "delay_ms": 20.0,
+      "seed": 10002,
+      "num_envs": 1024,
+      "lin_err": 0.11527465283870697,
+      "yaw_err": 0.09189008176326752,
+      "fall_rate": 0.0,
+      "torque_sat": 0.002781338778409091,
+      "lin_err_standing": 0.00011774789163609967,
+      "checkpoint": "model_29999.pt"
+    },
+    {
+      "robot": "k1",
+      "delay_ms": 40.0,
+      "seed": 10002,
+      "num_envs": 1024,
+      "lin_err": 0.13800887763500214,
+      "yaw_err": 0.13683941960334778,
+      "fall_rate": 0.0,
+      "torque_sat": 0.0032377485795454545,
+      "lin_err_standing": 0.00015798582171555609,
+      "checkpoint": "model_29999.pt"
+    }
+  ]
+}

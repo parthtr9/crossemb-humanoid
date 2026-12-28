@@ -1,0 +1,24 @@
+{
+  "run_dir": "/Users/parth/Desktop/crossemb-humanoid/experiments/byop_b0/stock_ref",
+  "eval_code": {
+    "git_commit": "8208845058a55e6766f29473e287500b82e52bdb",
+    "src_sha256": "707f75dd4da9462eb179a14cc0088940d0f735d8ea725c51ea3a927685b96947"
+  },
+  "command": "python scripts/eval_velocity_mujoco.py --run-dir /Users/parth/Desktop/crossemb-humanoid/experiments/byop_b0/stock_ref --robots g1 --delays-ms 20",
+  "results": [
+    {
+      "robot": "g1",
+      "delay_ms": 20.0,
+      "episodes": 64,
+      "sim": "mujoco-cpu",
+      "lin_err": 0.09001578206796067,
+      "yaw_err": 0.22070138573471446,
+      "fall_rate": 0.0,
+      "torque_sat": 0.0,
+      "lin_err_standing": 0.0013547247409297165,
+      "model_force_cap_below_training": false,
+      "policy": "policy.onnx",
+      "wall_s": 33.759562969207764
+    }
+  ]
+}

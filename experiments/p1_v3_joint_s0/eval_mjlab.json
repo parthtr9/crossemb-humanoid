@@ -1,0 +1,117 @@
+{
+  "run_dir": "outputs/p1_v3_joint_s0",
+  "train_meta": {
+    "args": {
+      "run_id": "p1_v3_joint_s0",
+      "robots": "g1,k1",
+      "seed": 0,
+      "iters": 30000,
+      "num_envs": 4096,
+      "save_interval": 500,
+      "device": "cuda:0",
+      "init_ckpt": null,
+      "out_root": "/workspace/project/outputs"
+    },
+    "robots": [
+      "g1",
+      "k1"
+    ],
+    "code": {
+      "git_commit": null,
+      "src_sha256": "48c4dc6dc393b65cf5262f1b9be606d9c4036b7fd7204c254fbecb34bc9ac305"
+    },
+    "versions": {
+      "python": "3.12.3",
+      "mjlab": "1.6.0",
+      "mujoco": "3.11.0",
+      "mujoco-warp": "3.11.0",
+      "warp-lang": "1.15.0",
+      "rsl-rl-lib": "5.5.0",
+      "torch": "2.11.0"
+    },
+    "host": "antioch-61d02166e48c410e9a940f82492905e6-services-1228229961",
+    "cuda_visible_devices": null,
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "timing": {
+      "env_build_s": 518.6144630908966,
+      "train_s": 37952.2467815876,
+      "s_per_iter": 1.2650748927195867,
+      "env_steps": 5898240000
+    }
+  },
+  "eval_cmd": "scripts/eval_velocity.py --run-dir outputs/p1_v3_joint_s0 --robots g1,k1",
+  "results": [
+    {
+      "robot": "g1",
+      "delay_ms": 0.0,
+      "seed": 10000,
+      "num_envs": 1024,
+      "lin_err": 0.11905094236135483,
+      "yaw_err": 0.20707334578037262,
+      "fall_rate": 0.0,
+      "torque_sat": 2.734375e-05,
+      "lin_err_standing": 0.0007403904455713928,
+      "checkpoint": "model_29999.pt"
+    },
+    {
+      "robot": "g1",
+      "delay_ms": 20.0,
+      "seed": 10000,
+      "num_envs": 1024,
+      "lin_err": 0.10933323204517365,
+      "yaw_err": 0.2240348756313324,
+      "fall_rate": 0.0,
+      "torque_sat": 1.2392241379310344e-05,
+      "lin_err_standing": 0.0009919303702190518,
+      "checkpoint": "model_29999.pt"
+    },
+    {
+      "robot": "g1",
+      "delay_ms": 40.0,
+      "seed": 10000,
+      "num_envs": 1024,
+      "lin_err": 0.11168044060468674,
+      "yaw_err": 0.2676793336868286,
+      "fall_rate": 0.0009765625,
+      "torque_sat": 3.2426601948292716e-05,
+      "lin_err_standing": 0.0027778581716120243,
+      "checkpoint": "model_29999.pt"
+    },
+    {
+      "robot": "k1",
+      "delay_ms": 0.0,
+      "seed": 10000,
+      "num_envs": 1024,
+      "lin_err": 0.11103473603725433,
+      "yaw_err": 0.10679767280817032,
+      "fall_rate": 0.0,
+      "torque_sat": 0.002013583096590909,
+      "lin_err_standing": 0.00017400886281393468,
+      "checkpoint": "model_29999.pt"
+    },
+    {
+      "robot": "k1",
+      "delay_ms": 20.0,
+      "seed": 10000,
+      "num_envs": 1024,
+      "lin_err": 0.125736266374588,
+      "yaw_err": 0.09391005337238312,
+      "fall_rate": 0.0,
+      "torque_sat": 0.0025255681818181818,
+      "lin_err_standing": 0.00020214049436617643,
+      "checkpoint": "model_29999.pt"
+    },
+    {
+      "robot": "k1",
+      "delay_ms": 40.0,
+      "seed": 10000,
+      "num_envs": 1024,
+      "lin_err": 0.15199072659015656,
+      "yaw_err": 0.1368589997291565,
+      "fall_rate": 0.0,
+      "torque_sat": 0.002971768465909091,
+      "lin_err_standing": 0.0002662871847860515,
+      "checkpoint": "model_29999.pt"
+    }
+  ]
+}

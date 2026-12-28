@@ -1,0 +1,122 @@
+{
+  "p1_neutral_stand": {
+    "clipped": {
+      "g1": false,
+      "k1": false
+    },
+    "deg": {
+      "left": {
+        "hand_dir": 9.16935016881762,
+        "upper_arm": 4.609677181791017,
+        "forearm": 0.19949238948857548,
+        "hip_sole_dir": 6.37027891778778,
+        "foot_fwd": 0.0,
+        "foot_up": 0.0
+      },
+      "right": {
+        "hand_dir": 9.13876798615815,
+        "upper_arm": 4.609677181791017,
+        "forearm": 0.19128477100073035,
+        "hip_sole_dir": 6.362531056751239,
+        "foot_fwd": 0.0,
+        "foot_up": 0.0
+      }
+    }
+  },
+  "p2_t_pose": {
+    "clipped": {
+      "g1": false,
+      "k1": false
+    },
+    "deg": {
+      "left": {
+        "hand_dir": 3.6662432793292714,
+        "upper_arm": 4.918432532383208,
+        "forearm": 8.180741560297353,
+        "hip_sole_dir": 4.597339819938747,
+        "foot_fwd": 0.0,
+        "foot_up": 0.0
+      },
+      "right": {
+        "hand_dir": 3.652014501638097,
+        "upper_arm": 4.918432532383208,
+        "forearm": 8.174587136073697,
+        "hip_sole_dir": 4.590190093812164,
+        "foot_fwd": 0.0,
+        "foot_up": 0.0
+      }
+    }
+  },
+  "p3_reach_forward_half_squat": {
+    "clipped": {
+      "g1": false,
+      "k1": false
+    },
+    "deg": {
+      "left": {
+        "hand_dir": 26.957119204087434,
+        "upper_arm": 11.728816149561286,
+        "forearm": 18.17087273462878,
+        "hip_sole_dir": 8.536114359592492,
+        "foot_fwd": 0.0,
+        "foot_up": 0.0
+      },
+      "right": {
+        "hand_dir": 26.945159241969307,
+        "upper_arm": 11.728816149561286,
+        "forearm": 18.1628408506146,
+        "hip_sole_dir": 8.528119697586874,
+        "foot_fwd": 0.0,
+        "foot_up": 0.0
+      }
+    }
+  },
+  "p4_deep_squat_arms_up": {
+    "clipped": {
+      "g1": false,
+      "k1": false
+    },
+    "deg": {
+      "left": {
+        "hand_dir": 40.81562637255793,
+        "upper_arm": 31.712036114003862,
+        "forearm": 38.66585391360653,
+        "hip_sole_dir": 18.497730126349865,
+        "foot_fwd": 0.0,
+        "foot_up": 0.0
+      },
+      "right": {
+        "hand_dir": 40.8098276212428,
+        "upper_arm": 31.712036114003862,
+        "forearm": 38.65745062248164,
+        "hip_sole_dir": 18.48640280427915,
+        "foot_fwd": 0.0,
+        "foot_up": 0.0
+      }
+    }
+  },
+  "p5_asymmetric_lunge_twist": {
+    "clipped": {
+      "g1": false,
+      "k1": false
+    },
+    "deg": {
+      "left": {
+        "hand_dir": 33.52450380073437,
+        "upper_arm": 27.4590777708687,
+        "forearm": 30.822606306263328,
+        "hip_sole_dir": 8.75707384349388,
+        "foot_fwd": 1.9024621996177842,
+        "foot_up": 4.605442905356587
+      },
+      "right": {
+        "hand_dir": 4.046344658616874,
+        "upper_arm": 1.5017855691967257,
+        "forearm": 8.121413904529005,
+        "hip_sole_dir": 3.460571524186043,
+        "foot_fwd": 1.5495318328455638,
+        "foot_up": 3.2457580285946928
+      }
+    }
+  }
+}

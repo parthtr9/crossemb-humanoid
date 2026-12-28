@@ -1,0 +1,41 @@
+{
+  "args": {
+    "run_id": "p1_v5_joint_s0",
+    "robots": "g1,k1",
+    "seed": 0,
+    "iters": 30000,
+    "num_envs": 4096,
+    "save_interval": 500,
+    "device": "cuda:0",
+    "body_dr": true,
+    "policy": "mlp",
+    "init_ckpt": null,
+    "out_root": "/workspace/project/outputs"
+  },
+  "robots": [
+    "g1",
+    "k1"
+  ],
+  "code": {
+    "git_commit": null,
+    "src_sha256": "f3649a02063a95a2d9554b7efbe8d607cb1d562e8815aeb11c5935dbff04e699"
+  },
+  "versions": {
+    "python": "3.12.3",
+    "mjlab": "1.6.0",
+    "mujoco": "3.11.0",
+    "mujoco-warp": "3.11.0",
+    "warp-lang": "1.15.0",
+    "rsl-rl-lib": "5.5.0",
+    "torch": "2.11.0"
+  },
+  "host": "antioch-1eea8b2ef75848b6989589748324f4bd-services-3311797493",
+  "cuda_visible_devices": null,
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "timing": {
+    "env_build_s": 20.82569169998169,
+    "train_s": 40614.56354546547,
+    "s_per_iter": 1.353818784848849,
+    "env_steps": 5898240000
+  }
+}

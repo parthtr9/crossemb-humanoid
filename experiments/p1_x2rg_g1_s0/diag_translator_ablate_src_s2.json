@@ -1,0 +1,47 @@
+{
+  "run_dir": "outputs/p1_x2rg_g1_s0",
+  "eval_cmd": "/Users/parth/Desktop/crossemb-humanoid/scripts/diag_translator_ablate.py --run-dir outputs/p1_x2rg_g1_s0 --robot g1 --num-envs 128 --source-ckpt outputs/p1_v1_k1_s2/model_29999.pt --out diag_translator_ablate_src_s2.json",
+  "results": [
+    {
+      "robot": "g1",
+      "delay_ms": 20.0,
+      "seed": 10000,
+      "num_envs": 128,
+      "lin_err": 0.1155674159526825,
+      "yaw_err": 0.19755621254444122,
+      "fall_rate": 0.0,
+      "torque_sat": 0.0,
+      "lin_err_standing": 0.0056541068479418755,
+      "variant": "base",
+      "checkpoint": "model_11999.pt"
+    },
+    {
+      "robot": "g1",
+      "delay_ms": 20.0,
+      "seed": 10000,
+      "num_envs": 128,
+      "lin_err": 0.5649300813674927,
+      "yaw_err": 0.46563419699668884,
+      "fall_rate": 0.9453125,
+      "torque_sat": 0.0010792414852481592,
+      "lin_err_standing": 0.05256040766835213,
+      "variant": "zero",
+      "checkpoint": "model_11999.pt"
+    },
+    {
+      "robot": "g1",
+      "delay_ms": 20.0,
+      "seed": 10000,
+      "num_envs": 128,
+      "lin_err": 0.5693259239196777,
+      "yaw_err": 0.4776778817176819,
+      "fall_rate": 1.0,
+      "torque_sat": 0.0037486841091740057,
+      "lin_err_standing": 0.07089631259441376,
+      "variant": "shuffle",
+      "checkpoint": "model_11999.pt"
+    }
+  ],
+  "source_ckpt": "outputs/p1_v1_k1_s2/model_29999.pt",
+  "eval_seed": 10000
+}

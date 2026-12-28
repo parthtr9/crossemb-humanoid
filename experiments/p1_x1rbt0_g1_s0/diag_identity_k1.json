@@ -1,0 +1,26 @@
+[
+  {
+    "robot": "k1",
+    "delay_ms": 20.0,
+    "seed": 10000,
+    "num_envs": 64,
+    "lin_err": 0.11703316867351532,
+    "yaw_err": 0.08862679451704025,
+    "fall_rate": 0.0,
+    "torque_sat": 0.002619318181818182,
+    "lin_err_standing": 0.00011288684618193656,
+    "variant": "identity_k1_via_translator"
+  },
+  {
+    "robot": "k1",
+    "delay_ms": 20.0,
+    "seed": 10000,
+    "num_envs": 64,
+    "lin_err": 0.11712536215782166,
+    "yaw_err": 0.08837728202342987,
+    "fall_rate": 0.0,
+    "torque_sat": 0.0026207386363636363,
+    "lin_err_standing": 0.00011290638940408826,
+    "variant": "v1_k1_s0_direct"
+  }
+]

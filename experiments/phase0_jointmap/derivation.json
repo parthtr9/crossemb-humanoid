@@ -1,0 +1,156 @@
+{
+  "axis_err_deg": {
+    "left_hip_pitch": 0.0,
+    "left_hip_roll": 10.02,
+    "left_hip_yaw": 10.02,
+    "left_knee": 0.0,
+    "left_ankle_pitch": 0.0,
+    "left_ankle_roll": 0.0,
+    "right_hip_pitch": 0.0,
+    "right_hip_roll": 10.02,
+    "right_hip_yaw": 10.02,
+    "right_knee": 0.0,
+    "right_ankle_pitch": 0.0,
+    "right_ankle_roll": 0.0,
+    "left_shoulder_pitch": 16.0,
+    "left_shoulder_roll": 0.01,
+    "left_shoulder_twist": 1.94,
+    "left_elbow": 6.55,
+    "right_shoulder_pitch": 16.0,
+    "right_shoulder_roll": 0.01,
+    "right_shoulder_twist": 1.94,
+    "right_elbow": 6.55
+  },
+  "arm_match": {
+    "left": {
+      "upper_arm_err_deg": 4.904568711733448,
+      "forearm_err_deg": 0.0,
+      "x": [
+        -1.536802328000145,
+        0.10945233091151728,
+        -1.5652118689999461
+      ]
+    },
+    "right": {
+      "upper_arm_err_deg": 4.904568711733374,
+      "forearm_err_deg": 8.537736462515939e-07,
+      "x": [
+        1.5368023252992191,
+        0.10944435478921923,
+        1.5639924420019549
+      ]
+    }
+  },
+  "symmetrised_offsets": {
+    "shoulder_roll": [
+      -1.536802328000145,
+      1.5368023252992191
+    ],
+    "elbow": [
+      -1.5652118689999461,
+      1.5639924420019549
+    ]
+  },
+  "k1_reference_pose": {
+    "aahead_yaw_joint": 0.0,
+    "aahead_pitch_joint": 0.0,
+    "aaleft_shoulder_pitch_joint": 0.0,
+    "left_shoulder_roll_joint": -1.5368,
+    "left_elbow_pitch_joint": 0.1095,
+    "left_elbow_yaw_joint": -1.5652,
+    "aaright_shoulder_pitch_joint": 0.0,
+    "right_shoulder_roll_joint": 1.5368,
+    "right_elbow_pitch_joint": 0.1094,
+    "right_elbow_yaw_joint": 1.564,
+    "left_hip_pitch_joint": 0.0,
+    "left_hip_roll_joint": 0.0,
+    "left_hip_yaw_joint": 0.0,
+    "left_knee_pitch_joint": 0.0,
+    "left_ankle_pitch_joint": 0.0,
+    "left_ankle_roll_joint": 0.0,
+    "right_hip_pitch_joint": 0.0,
+    "right_hip_roll_joint": 0.0,
+    "right_hip_yaw_joint": 0.0,
+    "right_knee_pitch_joint": 0.0,
+    "right_ankle_pitch_joint": 0.0,
+    "right_ankle_roll_joint": 0.0
+  },
+  "random_pose_error": {
+    "intersection": {
+      "mode": "intersection",
+      "n": 2000,
+      "seed": 0,
+      "frac_samples_with_k1_clip": 0.0,
+      "deg": {
+        "hand_dir": {
+          "mean": 20.46155776912076,
+          "p95": 40.18193856830176,
+          "max": 62.830823089408796
+        },
+        "upper_arm": {
+          "mean": 15.648868572333056,
+          "p95": 33.44324056685412,
+          "max": 36.70426884251873
+        },
+        "forearm": {
+          "mean": 15.988370447252402,
+          "p95": 33.797650898465356,
+          "max": 40.39603075615668
+        },
+        "hip_sole_dir": {
+          "mean": 9.180980606439404,
+          "p95": 19.3052367061417,
+          "max": 25.19818649692066
+        },
+        "foot_fwd": {
+          "mean": 6.297134496059612,
+          "p95": 11.87004749531041,
+          "max": 13.925746975854633
+        },
+        "foot_up": {
+          "mean": 6.459097154835712,
+          "p95": 12.39796771320197,
+          "max": 14.021006538008681
+        }
+      }
+    },
+    "g1_full": {
+      "mode": "g1_full",
+      "n": 2000,
+      "seed": 0,
+      "frac_samples_with_k1_clip": 0.999,
+      "deg": {
+        "hand_dir": {
+          "mean": 40.650174031342715,
+          "p95": 95.59701130651118,
+          "max": 139.26952366612744
+        },
+        "upper_arm": {
+          "mean": 35.171680704751516,
+          "p95": 85.708000426832,
+          "max": 119.77481631908293
+        },
+        "forearm": {
+          "mean": 35.715011790968184,
+          "p95": 86.50200827072078,
+          "max": 137.62295440986125
+        },
+        "hip_sole_dir": {
+          "mean": 35.95027269835843,
+          "p95": 85.651322501266,
+          "max": 134.8853574107163
+        },
+        "foot_fwd": {
+          "mean": 34.84202784884335,
+          "p95": 84.11256934651315,
+          "max": 132.39401613034246
+        },
+        "foot_up": {
+          "mean": 36.82920276876538,
+          "p95": 87.9315989677874,
+          "max": 122.67446602015319
+        }
+      }
+    }
+  }
+}

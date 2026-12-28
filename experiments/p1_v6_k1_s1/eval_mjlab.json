@@ -1,0 +1,94 @@
+{
+  "run_dir": "outputs/p1_v6_k1_s1",
+  "train_meta": {
+    "args": {
+      "run_id": "p1_v6_k1_s1",
+      "robots": "k1",
+      "seed": 1,
+      "iters": 6000,
+      "num_envs": 4096,
+      "save_interval": 500,
+      "device": "cuda:0",
+      "body_dr": false,
+      "policy": "mlp",
+      "init_ckpt": "outputs/p1_v1_g1_s1/model_29999.pt",
+      "source_ckpt": [],
+      "translator_init_std": 0.3,
+      "out_root": "/workspace/project/outputs"
+    },
+    "robots": [
+      "k1"
+    ],
+    "code": {
+      "git_commit": null,
+      "src_sha256": "da7519b4019db5fa2175d2f45e94940677fd82ef40b8770a41fbd261ee7578d8"
+    },
+    "versions": {
+      "python": "3.12.3",
+      "mjlab": "1.6.0",
+      "mujoco": "3.11.0",
+      "mujoco-warp": "3.11.0",
+      "warp-lang": "1.15.0",
+      "rsl-rl-lib": "5.5.0",
+      "torch": "2.11.0"
+    },
+    "host": "antioch-61d02166e48c410e9a940f82492905e6-services-1228229961",
+    "cuda_visible_devices": null,
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "normalizer_aligned_dims": {
+      "actor": {
+        "source_constant": 70,
+        "varying_on_target": 4
+      },
+      "critic": {
+        "source_constant": 70,
+        "varying_on_target": 0
+      }
+    },
+    "timing": {
+      "env_build_s": 4.073528051376343,
+      "train_s": 4065.3196783065796,
+      "s_per_iter": 0.6775532797177632,
+      "env_steps": 589824000
+    }
+  },
+  "eval_cmd": "scripts/eval_velocity.py --run-dir outputs/p1_v6_k1_s1 --robots k1",
+  "results": [
+    {
+      "robot": "k1",
+      "delay_ms": 0.0,
+      "seed": 10001,
+      "num_envs": 1024,
+      "lin_err": 0.11290095001459122,
+      "yaw_err": 0.10224918276071548,
+      "fall_rate": 0.0,
+      "torque_sat": 0.0020815873579545455,
+      "lin_err_standing": 0.0001827409432735294,
+      "checkpoint": "model_5999.pt"
+    },
+    {
+      "robot": "k1",
+      "delay_ms": 20.0,
+      "seed": 10001,
+      "num_envs": 1024,
+      "lin_err": 0.12502576410770416,
+      "yaw_err": 0.09372319281101227,
+      "fall_rate": 0.0,
+      "torque_sat": 0.0026977982954545453,
+      "lin_err_standing": 0.00020259282609913498,
+      "checkpoint": "model_5999.pt"
+    },
+    {
+      "robot": "k1",
+      "delay_ms": 40.0,
+      "seed": 10001,
+      "num_envs": 1024,
+      "lin_err": 0.14898936450481415,
+      "yaw_err": 0.13558469712734222,
+      "fall_rate": 0.0,
+      "torque_sat": 0.0031490589488636363,
+      "lin_err_standing": 0.0002482952841091901,
+      "checkpoint": "model_5999.pt"
+    }
+  ]
+}

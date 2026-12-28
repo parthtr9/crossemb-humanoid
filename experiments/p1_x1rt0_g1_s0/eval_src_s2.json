@@ -1,0 +1,87 @@
+{
+  "run_dir": "outputs/p1_x1rt0_g1_s0",
+  "train_meta": {
+    "args": {
+      "run_id": "p1_x1rt0_g1_s0",
+      "robots": "g1",
+      "seed": 0,
+      "iters": 0,
+      "num_envs": 4096,
+      "save_interval": 500,
+      "device": "cuda:0",
+      "body_dr": false,
+      "policy": "translator",
+      "init_ckpt": null,
+      "source_ckpt": [
+        "outputs/p1_v1_k1_s0/model_29999.pt"
+      ],
+      "translator_init_std": 0.3,
+      "out_root": "/workspace/project/outputs"
+    },
+    "robots": [
+      "g1"
+    ],
+    "code": {
+      "git_commit": null,
+      "src_sha256": "da7519b4019db5fa2175d2f45e94940677fd82ef40b8770a41fbd261ee7578d8"
+    },
+    "versions": {
+      "python": "3.12.3",
+      "mjlab": "1.6.0",
+      "mujoco": "3.11.0",
+      "mujoco-warp": "3.11.0",
+      "warp-lang": "1.15.0",
+      "rsl-rl-lib": "5.5.0",
+      "torch": "2.11.0"
+    },
+    "host": "antioch-1eea8b2ef75848b6989589748324f4bd-services-3311797493",
+    "cuda_visible_devices": null,
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "timing": {
+      "env_build_s": 4.478788137435913,
+      "train_s": 0.00935053825378418,
+      "s_per_iter": 0.00935053825378418,
+      "env_steps": 0
+    },
+    "eval_source_ckpt": "outputs/p1_v1_k1_s2/model_29999.pt"
+  },
+  "eval_cmd": "scripts/eval_velocity.py --run-dir outputs/p1_x1rt0_g1_s0 --robots g1 --source-ckpt outputs/p1_v1_k1_s2/model_29999.pt --export-onnx policy_src_s2.onnx --out eval_src_s2.json",
+  "results": [
+    {
+      "robot": "g1",
+      "delay_ms": 0.0,
+      "seed": 10000,
+      "num_envs": 1024,
+      "lin_err": 0.5466349124908447,
+      "yaw_err": 0.46158337593078613,
+      "fall_rate": 1.0,
+      "torque_sat": null,
+      "lin_err_standing": 0.0,
+      "checkpoint": "model_0.pt"
+    },
+    {
+      "robot": "g1",
+      "delay_ms": 20.0,
+      "seed": 10000,
+      "num_envs": 1024,
+      "lin_err": NaN,
+      "yaw_err": NaN,
+      "fall_rate": 0.9990234375,
+      "torque_sat": 0.9605178823227791,
+      "lin_err_standing": 0.0,
+      "checkpoint": "model_0.pt"
+    },
+    {
+      "robot": "g1",
+      "delay_ms": 40.0,
+      "seed": 10000,
+      "num_envs": 1024,
+      "lin_err": NaN,
+      "yaw_err": NaN,
+      "fall_rate": 0.9990234375,
+      "torque_sat": 1.0,
+      "lin_err_standing": NaN,
+      "checkpoint": "model_0.pt"
+    }
+  ]
+}

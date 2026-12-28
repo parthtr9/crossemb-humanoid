@@ -1,0 +1,1 @@
+INVALID: superseded by p1_x1rbt0_g1_s0. Crashed or evaluated before the NaN fix (docs/decisions.md 2026-12-23).

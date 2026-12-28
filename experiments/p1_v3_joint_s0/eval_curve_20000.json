@@ -1,0 +1,69 @@
+{
+  "run_dir": "outputs/p1_v3_joint_s0",
+  "train_meta": {
+    "args": {
+      "run_id": "p1_v3_joint_s0",
+      "robots": "g1,k1",
+      "seed": 0,
+      "iters": 30000,
+      "num_envs": 4096,
+      "save_interval": 500,
+      "device": "cuda:0",
+      "init_ckpt": null,
+      "out_root": "/workspace/project/outputs"
+    },
+    "robots": [
+      "g1",
+      "k1"
+    ],
+    "code": {
+      "git_commit": null,
+      "src_sha256": "48c4dc6dc393b65cf5262f1b9be606d9c4036b7fd7204c254fbecb34bc9ac305"
+    },
+    "versions": {
+      "python": "3.12.3",
+      "mjlab": "1.6.0",
+      "mujoco": "3.11.0",
+      "mujoco-warp": "3.11.0",
+      "warp-lang": "1.15.0",
+      "rsl-rl-lib": "5.5.0",
+      "torch": "2.11.0"
+    },
+    "host": "antioch-61d02166e48c410e9a940f82492905e6-services-1228229961",
+    "cuda_visible_devices": null,
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "timing": {
+      "env_build_s": 518.6144630908966,
+      "train_s": 37952.2467815876,
+      "s_per_iter": 1.2650748927195867,
+      "env_steps": 5898240000
+    }
+  },
+  "eval_cmd": "scripts/eval_velocity.py --run-dir outputs/p1_v3_joint_s0 --robots g1,k1 --checkpoint model_20000.pt --delays-ms 20 --out eval_curve_20000.json",
+  "results": [
+    {
+      "robot": "g1",
+      "delay_ms": 20.0,
+      "seed": 10000,
+      "num_envs": 1024,
+      "lin_err": 0.09862671792507172,
+      "yaw_err": 0.21222813427448273,
+      "fall_rate": 0.0,
+      "torque_sat": 6.061422413793103e-06,
+      "lin_err_standing": 0.002220484893769026,
+      "checkpoint": "model_20000.pt"
+    },
+    {
+      "robot": "k1",
+      "delay_ms": 20.0,
+      "seed": 10000,
+      "num_envs": 1024,
+      "lin_err": 0.12005343288183212,
+      "yaw_err": 0.09269823133945465,
+      "fall_rate": 0.0,
+      "torque_sat": 0.0026939808238636365,
+      "lin_err_standing": 0.000133552573970519,
+      "checkpoint": "model_20000.pt"
+    }
+  ]
+}
