@@ -60,6 +60,9 @@ reimplementing.
 - SONIC-K1 code is Apache-2.0. Its weights are CC BY-NC 4.0 (non-commercial).
 - SONIC weights use the NVIDIA Open Model License.
 - BONES-SEED needs its own access. Do not redistribute raw or retargeted data.
+- BONES-SEED use here is as an Academic User (Parth, 2026-12-29): non-commercial only. Credit Bones Studio on any
+  published result, page or video made with it (exact text in docs/decisions.md). Ask before releasing weights.
+- UMR (retargeting) is MIT.
 
 ## Robot facts
 Computed from official models. Re-verify in Task 1.
