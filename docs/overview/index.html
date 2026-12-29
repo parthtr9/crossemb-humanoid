@@ -81,9 +81,9 @@ pre{background:var(--pn);padding:14px 16px;font-size:13.5px;line-height:1.5;marg
 
 <header class="band" style="padding-bottom:0">
 <div class="wrap">
-<p class="sm">Research update, Phase 1 (velocity walking), simulation only · 28 Dec 2026</p>
+<p class="sm">Research update, Phase 1 (velocity walking), simulation only · updated 28 Dec 2026, 21:00 PST</p>
 <nav class="scroll" aria-label="Sections">
-<a href="#method">How it works</a><a href="#videos">Videos</a><a href="#results">Results</a><a href="#claims">What we can say</a><a href="#next">Running now and next</a><a href="#reproduce">Reproduce</a>
+<a href="#method">How it works</a><a href="#videos">Videos</a><a href="#results">Results</a><a href="#claims">What we can say</a><a href="#next">Latest and next</a><a href="#reproduce">Reproduce</a>
 </nav>
 </div>
 </header>
@@ -94,7 +94,7 @@ pre{background:var(--pn);padding:14px 16px;font-size:13.5px;line-height:1.5;marg
 <h1>A walking policy trained on one humanoid now runs on the other</h1>
 <p class="lede">We trained a small translator that sits around a frozen policy from one robot and lets it drive the other. In two simulators it reaches nearly the error of a policy trained from scratch on the target robot. That includes policies it never saw in training, in both directions: Unitree G1 to Booster K1, and K1 to G1.</p>
 <div class="key"><b>1.05–1.22×</b><span>the target robot's own walking error, for held-out policies, with 2% falls or fewer (3 seeds, 2 simulators)</span></div>
-<p class="sm">Limits up front: simulation only, a velocity-walking task only, and "unseen" means other training runs of our own recipe. A policy from a different codebase works when it is in the translator's training set. Zero-shot, it fails. The test with a held-out foreign policy is training now.</p>
+<p class="sm">Limits up front: simulation only, a velocity-walking task only, and "unseen" means other training runs of our own recipe. A policy from a different codebase transfers once one policy from that codebase is in the translator's training set; a held-out second one then runs at 1.19×. With none, it fails.</p>
 </div>
 <figure>
 <div class="bars" id="hb"></div>
@@ -200,10 +200,11 @@ pre{background:var(--pn);padding:14px 16px;font-size:13.5px;line-height:1.5;marg
 <tr class="hl"><td class="name">G1 policy, run s1</td><td>no</td><td class="n">0.139</td><td class="n">0.140</td><td class="n">1.18</td><td class="n">≤0.6%</td></tr>
 <tr class="hl"><td class="name">G1 policy, run s2</td><td>no</td><td class="n">0.132</td><td class="n">0.130</td><td class="n">1.12</td><td class="n">≤0.6%</td></tr>
 <tr><td class="name">G1 s0, earlier checkpoints (10k / 20k)</td><td>no</td><td class="n">0.133 / 0.143</td><td class="n">0.133 / 0.143</td><td class="n">1.13 / 1.21</td><td class="n">≤0.6%</td></tr>
-<tr><td class="name">Stock G1, zero-shot (older translator X2)</td><td>no</td><td class="n">0.351</td><td class="n">0.343</td><td class="n">2.97</td><td class="n">29% / 33%</td></tr>
+<tr class="hl"><td class="name">Stock mjlab G1, second seed (foreign)</td><td>no</td><td class="n">0.141</td><td class="n">0.138</td><td class="n">1.19 / 1.18</td><td class="n">0%</td></tr>
+<tr><td class="name">Stock G1 s0, zero-shot (older translator X2)</td><td>no</td><td class="n">0.351</td><td class="n">0.343</td><td class="n">2.97</td><td class="n">29% / 33%</td></tr>
 <tr><td class="name">Joint map only, no translator</td><td>n/a</td><td class="n">0.547</td><td class="n">n/a</td><td class="n">4.6</td><td class="n">~100%</td></tr>
 </tbody></table></div>
-<p class="sm">Translator B1, runs <code>p1_b1_k1_s{0,1,2}</code>: sources G1 s0 plus stock G1, 12k iterations, src sha 707f75dd (= src/ at 842f458). Falls are ≤2% at 0 and 40 ms delay. Zero-shot stock row: X2 runs <code>p1_x2_k1_s*</code> (sources G1 s0 + s1, older recipe), evaluated on CPU.</p>
+<p class="sm">Translator B1, runs <code>p1_b1_k1_s{0,1,2}</code>: sources G1 s0 plus stock G1, 12k iterations, src sha 707f75dd (= src/ at 842f458). Falls are ≤2% at 0 and 40 ms delay. Second stock seed: run <code>p1_stock_g1_s1</code>, never seen by any translator. Through X2, which never saw a stock policy, it scores 0.282 / 0.310 with 24% / 32% falls. Zero-shot stock row: X2 runs <code>p1_x2_k1_s*</code> (sources G1 s0 + s1, older recipe), evaluated on CPU.</p>
 
 <h3>K1 policy → G1 robot <span class="sm">(G1's own scratch policy: 0.097 mjlab, 0.102 MuJoCo)</span></h3>
 <div class="scroll"><table>
@@ -235,13 +236,14 @@ pre{background:var(--pn);padding:14px 16px;font-size:13.5px;line-height:1.5;marg
 <li>A learned translator runs a policy trained on one robot on the other at 1.05–1.22× the target's scratch error, with 2% falls or fewer, in both directions.</li>
 <li>This holds for held-out policies from our own training recipe.</li>
 <li>A foreign policy works once it is among the translator's training sources (stock G1 on K1: 1.04×).</li>
+<li>That also covers a held-out policy of the same foreign recipe: a second stock G1 policy, never seen in training, runs on K1 at 1.19× (mjlab) and 1.18× (MuJoCo) with 0% falls.</li>
 <li>Training with two source policies generalizes; one does not, reliably.</li>
 </ul>
 </div>
 <div>
 <h3>Not shown</h3>
 <ul>
-<li>"Works on any policy." A foreign policy that the translator never saw fails (2.97×, 29% falls). The held-out foreign test is <a href="#next">training now</a>.</li>
+<li>"Works on any policy." A foreign policy whose recipe is absent from training fails (2.4–3.0×, 24–33% falls). The held-out foreign policy shares its recipe with the one in training; a policy from an unrelated codebase is untested.</li>
 <li>Policies that differ in architecture or training setup. Every unseen policy so far shares our recipe.</li>
 <li>Hardware, or whole-body motion beyond walking.</li>
 <li>The stock policy reads the true body velocity, which only a simulator provides. A real robot would need an estimator.</li>
@@ -254,12 +256,13 @@ pre{background:var(--pn);padding:14px 16px;font-size:13.5px;line-height:1.5;marg
 
 <section class="band" id="next">
 <div class="wrap">
-<h2>Running now, and what comes next</h2>
+<h2>Latest result, and what comes next</h2>
 <div class="panel" style="margin-bottom:22px">
-<h3>Running: the held-out foreign policy test</h3>
-<p>A second stock mjlab G1 policy (same recipe as the first, a different seed) is training on a cloud GPU: 30k iterations, about 5.6 GPU-hours. It will then go zero-shot through translator B1, which was trained with the first stock policy, and through X2, which never saw a stock policy. This answers whether one foreign policy in training is enough for other policies from the same codebase.</p>
+<h3>Done: a held-out foreign policy passes</h3>
+<p>A second stock mjlab G1 policy (same recipe as the first, different seed; 5.45 GPU-hours) went zero-shot through translator B1, which had the first stock policy in training. On K1 it reaches 0.141 mjlab and 0.138 MuJoCo (1.19× and 1.18× scratch) with 0% falls, over 3 seeds. Through X2, which never saw a stock policy, it fails: 0.28–0.31, 24–32% falls. One policy from a foreign codebase in training was enough for another from that codebase.</p>
 </div>
 <div class="steps">
+<div class="step"><div><b>An unrelated foreign policy.</b> A G1 policy from a different codebase or architecture, zero-shot through B1. This is the remaining "any policy" test.</div></div>
 <div class="step"><div><b>K1 → G1 with a foreign K1 policy.</b> Booster's own K1 walking policy as the source. Its default task uses an adversarial motion prior, so it needs its own comparison baseline.</div></div>
 <div class="step"><div><b>Separate recipe from source diversity.</b> Rerun X2 with the newer recipe (gain, longer training) to check whether B1's better generalization comes from the foreign source or the recipe.</div></div>
 <div class="step"><div><b>Whole-body motion at full scale.</b> The same translator around the pretrained G1 SONIC controller (Phase 2). It starts only after the Phase 1 gate is signed off.</div></div>
@@ -302,7 +305,7 @@ const rows=[
  {l:'G1 → K1, foreign policy seen in training',s:'stock mjlab G1, B1',v:1.04},
  {l:'G1 → K1, foreign policy zero-shot',s:'stock mjlab G1, X2, 29% falls',v:2.97,bad:1},
  {l:'Joint map only, no translator',s:'G1 policy on K1, ~100% falls',v:4.64,bad:1},
- {l:'G1 → K1, held-out foreign policy',s:'training now',pend:1}
+ {l:'G1 → K1, held-out foreign policy',s:'stock mjlab G1 seed 1, B1, 0% falls',v:1.19}
 ];
 const max=5,pc=v=>(v/max*100).toFixed(1)+'%';
 document.getElementById('hb').innerHTML=rows.map(r=>{

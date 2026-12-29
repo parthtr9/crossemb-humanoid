@@ -533,3 +533,22 @@ Too-good check, held-out s2 (`experiments/byop_b1/ablate.sh`, CPU mjlab, 128 env
 - Against the proposed bar (≤1.3×, <5% falls, both sims; not confirmed by Parth): every held-out source passes.
 - Limitations: no held-out foreign policy yet (only one foreign policy exists); the stock source gets the true lin vel (sim-only); MuJoCo baseline seed 0 only; sim only.
 - Video: `experiments/videos/stock_g1_to_k1_b1s0.mp4` (stock on G1 | K1 via B1 | K1 zero-shot via X2; not tracked).
+
+### B2: held-out foreign policy (stock mjlab G1 seed 1) through B1 and X2 — 2026-12-28
+Source `p1_stock_g1_s1`: `python -m mjlab.scripts.train Mjlab-Velocity-Flat-Unitree-G1 --env.scene.num-envs 4096 --agent.max-iterations 30000 --agent.seed 1 --env.seed 1 --agent.logger tensorboard --agent.upload-model False` (same as `p1_stock_g1_s0` except the seed), 5.45 GPU-h (5:27:18), session ses-6YEF…; checkpoint `model_29999.pt` copied to `model_last.pt`; no checkpoint selection. Never seen by any translator. Chain `experiments/byop_b2/b2_chain.sh`. Eval: `scripts/eval_velocity.py --run-dir outputs/<run> --robots k1 --source-ckpt configs/policies/mjlab_stock_g1.yaml:outputs/p1_stock_g1_s1/model_last.pt --export-onnx policy_src_stock1.onnx --out eval_src_stock1.json` (mjlab 1024 envs, eval seed 10000 + translator seed; code src_sha256 `707f75dd…` = `src/` at `842f458`). MuJoCo: `experiments/byop_b2/mujoco_b2.sh` (CPU, 64 episodes, eval code at `f338a7e`, eval seed not recorded). Baselines at 20 ms: V1-K1 0.118 mjlab (3 seeds), 0.117 MuJoCo (seed 0).
+
+Source on G1, native stock eval (`scripts/eval_stock_velocity.py`, 1024 envs): 0.090 / 0.085 / 0.290 at 0 / 20 / 40 ms, falls 0 / 0 / 15.8%. Stock s0: 0.095 / 0.089 / 0.338, falls 0 / 0 / 20.5%. Both stock policies fail at 40 ms on their own robot.
+
+K1 lin_err at 20 ms, translator seeds 0 / 1 / 2 (mean), falls in brackets:
+
+| Translator | mjlab | MuJoCo | × V1-K1 mjlab / MuJoCo |
+|---|---|---|---|
+| **B1** (V1-G1 s0 + stock s0 in training) | 0.141 / 0.141 / 0.140 (**0.141**), 0 / 0 / 0% | 0.139 / 0.134 / 0.142 (**0.138**), 0 / 0 / 0% | **1.19 / 1.18** |
+| X2 (V1-G1 s0 + s1, no stock policy) | 0.301 / 0.288 / 0.258 (0.282), 34.2 / 21.9 / 14.8% (23.6%) | 0.342 / 0.281 / 0.308 (0.310), 46.9 / 20.3 / 28.1% (31.8%) | 2.39 / 2.65 |
+
+B1 at 0 / 40 ms: mjlab 0.133–0.139 / 0.151–0.158, falls ≤ 0.6% / ≤ 0.2%; MuJoCo 0.130–0.136 / 0.154–0.178, falls 0 / ≤ 1.6%. X2 at 40 ms: 32–46% falls (mjlab), 41–58% (MuJoCo).
+
+- **A held-out foreign policy runs on K1 at 1.19× / 1.18× scratch with 0% falls, in both sims**, when one other policy from the same foreign recipe was in training. Without one (X2) it fails like B0 (2.4–2.7×, 24–32% falls).
+- Passes the proposed bar (≤1.3×, <5% falls at 20 ms, both sims; not confirmed by Parth).
+- B1 on K1 stays up at 40 ms although the stock source itself falls 16% at 40 ms on G1.
+- Limitations: the held-out policy is a second seed of the same foreign recipe (same codebase, architecture, obs layout and training setup), so this shows coverage of a foreign recipe's seeds, not of an unrelated policy. The stock source gets the true lin vel (sim-only). MuJoCo baseline seed 0 only. Sim only. No too-good ablation run on this source (B1's ablation on held-out s2 stands).

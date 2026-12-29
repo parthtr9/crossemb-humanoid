@@ -20,7 +20,8 @@ rules, which override anything here. `docs/results.md` has every reported number
   the target has lin_err ≤ 1.3× the target's scratch policy (V1) and < 5% falls at 20 ms delay, in both sims.
 - **Headline:** both directions work on held-out policies from our own recipe (1.05–1.22× scratch, ≤ 2% falls,
   3 seeds, both sims). A foreign policy (stock mjlab G1) works once it is among the translator's training
-  sources (1.04×), but fails zero-shot (2.97×, 29% falls). No held-out *foreign* policy has been tested.
+  sources (1.04×), but fails zero-shot (2.97×, 29% falls). B2: a held-out second seed of that foreign recipe
+  runs through B1 at 1.19× / 1.18× (mjlab / MuJoCo), 0% falls. An unrelated foreign policy is still untested.
 - **Nothing has touched hardware** in Phase 1. Only one passive G1 sensor read happened (Phase 0, Parth present).
 
 ## 2. Infrastructure
@@ -46,7 +47,8 @@ rules, which override anything here. `docs/results.md` has every reported number
   exists locally (method: `experiments/byop_b1/remote_files.txt` + the check in section 8); save non-run files to
   `experiments/_session_files/<session>/`.
 - Auth expires: "Not signed in" → Parth runs `uv run antioch auth login` (interactive; the agent cannot).
-- **No session is live now.** All three Phase 1 sessions and the B1 session were released after verification.
+- **Live session:** ses-6YEFKE2X9FCFM7AS6HMF4Q9S48 (B2), not yet released. All earlier sessions were released
+  after verification.
 
 ### Local
 - macOS, no GPU. `.venv` (uv). Tests: `.venv/bin/python -m pytest -q` (75 pass, CPU, ~15 s).
@@ -160,6 +162,8 @@ Run IDs are folders under `experiments/`. Training: 4096 envs, mjlab G1 PPO conf
     s0@10k, s0@20k. Chain `experiments/byop_b1/b1_chain.sh`, checks `checks.sh`, ablation `ablate.sh`.
 11. Session sync exclude for `experiments/**` (`ba532b2`); run records + videos added to git (`25f6fd6`,
     `3d35427`).
+12. **B2** (held-out foreign policy): stock mjlab G1 retrained at seed 1 (`p1_stock_g1_s1`, 5.45 GPU-h), then fed
+    zero-shot to B1 and X2 (3 seeds each). Chain `experiments/byop_b2/b2_chain.sh`, MuJoCo `mujoco_b2.sh`.
 
 ## 7. Results (all 3 seeds unless noted; lin_err at 20 ms; full tables in `docs/results.md`)
 
@@ -180,7 +184,8 @@ MuJoCo baselines (seed 0 only): V1-G1 0.102, V1-K1 0.117.
 | V1-G1 s1 | trained on | **0.139 / 0.140 (1.18× / 1.20×), held out** |
 | V1-G1 s2 (held out) | 0.151 / 0.155 (1.28× / 1.33×) | **0.132 / 0.130 (1.12× / 1.11×)** |
 | V1-G1 s0 @10k / @20k (held out) | 0.132 / 0.137 mjlab | 0.133 / 0.143 mjlab |
-| stock mjlab G1 (foreign) | **0.351 / 0.343 zero-shot, 28.6% / 32.8% falls** | 0.123 / 0.121 (trained on) |
+| stock mjlab G1 s0 (foreign) | **0.351 / 0.343 zero-shot, 28.6% / 32.8% falls** | 0.123 / 0.121 (trained on) |
+| stock mjlab G1 s1 (foreign, held out) | 0.282 / 0.310 zero-shot, 23.6% / 31.8% falls | **0.141 / 0.138 (1.19× / 1.18×), 0% falls** |
 X1 (one source) on held-out s1: 0.237, 6.8% falls. Untrained T0: ~0.53, 30–45% falls. B1 falls ≤ 0.6% at 20 ms,
 ≤ 2% at 0/40 ms.
 
@@ -244,11 +249,13 @@ Can (sim, velocity task, 3 seeds, two simulators):
   error with ≤ 2% falls, including held-out policies from our own recipe, in both directions.
 - Translators trained on one source policy generalize unevenly; two sources fix it.
 - A foreign policy works once it is among the training sources (stock G1 on K1: 1.04×, 0% falls).
+- One foreign policy in training covers a held-out policy of the same foreign recipe (stock G1 seed 1 on K1:
+  1.19× / 1.18×, 0% falls, B2). Without one, it fails (2.4–2.7×, 24–32% falls).
 - The frozen source carries the control (ablation).
 
 Cannot (yet):
-- "Works on any policy": a foreign policy not in the training set fails (2.97×, 29% falls). Only one foreign
-  policy exists, so a held-out foreign policy is untested.
+- "Works on any policy": a foreign policy whose recipe is not represented in training fails (2.4–3.0×,
+  24–33% falls). Held-out foreign policies tested so far share one recipe; an unrelated one is untested.
 - "Unseen" here means other seeds/checkpoints of the V1 recipe; all share architecture and training setup.
 - Hardware, whole-body motion (SONIC), K1→G1 with a foreign K1 policy: untested.
 - The stock source uses true base linear velocity (sim-only); hardware would need an estimator.
@@ -261,9 +268,9 @@ Cannot (yet):
 4. Deferred: base_lin_vel ablation for our policies; stock K1 baseline.
 
 ## 11. Suggested next steps
-1. **Held-out foreign policy** (the real "bring your own policy" test): train a second foreign G1 policy
-   (e.g. stock mjlab G1 seed 1, ~5.4 GPU-h, over the 4 GPU-h ask threshold; or a cheaper variant), evaluate B1
-   on it zero-shot. Optionally retrain with two foreign + one V1 source and hold one out.
+1. **Unrelated foreign policy** (done for same-recipe: B2 passed): a G1 policy from a different codebase or
+   recipe (different architecture or obs layout), evaluated zero-shot through B1. Needs a new spec in
+   `configs/policies/`.
 2. **K1 → G1 with a foreign K1 policy** (booster_mjlab). Its default velocity task uses AMP (known trap: do not
    compare with non-AMP G1 policies); write a spec in `configs/policies/`, check its obs layout first.
 3. **Un-confound F2**: X2 with the B1 recipe (gain, std 1.0, 12k), 3 seeds, ~2.7 GPU-h each.

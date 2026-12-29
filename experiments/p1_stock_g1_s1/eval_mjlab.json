@@ -1,0 +1,47 @@
+{
+  "task": "Mjlab-Velocity-Flat-Unitree-G1",
+  "checkpoint": "outputs/p1_stock_g1_s1/model_last.pt",
+  "eval_code": {
+    "git_commit": null,
+    "src_sha256": "707f75dd4da9462eb179a14cc0088940d0f735d8ea725c51ea3a927685b96947"
+  },
+  "eval_cmd": "scripts/eval_stock_velocity.py --task Mjlab-Velocity-Flat-Unitree-G1 --robot g1 --checkpoint outputs/p1_stock_g1_s1/model_last.pt --out outputs/p1_stock_g1_s1/eval_mjlab.json",
+  "results": [
+    {
+      "robot": "g1",
+      "delay_ms": 0.0,
+      "seed": 10000,
+      "num_envs": 1024,
+      "lin_err": 0.0899634063243866,
+      "yaw_err": 0.13706937432289124,
+      "fall_rate": 0.0,
+      "torque_sat": 5.387931034482759e-07,
+      "lin_err_standing": 0.0005399541696533561,
+      "checkpoint": "model_last.pt"
+    },
+    {
+      "robot": "g1",
+      "delay_ms": 20.0,
+      "seed": 10000,
+      "num_envs": 1024,
+      "lin_err": 0.08532768487930298,
+      "yaw_err": 0.3630979657173157,
+      "fall_rate": 0.0,
+      "torque_sat": 6.734913793103449e-08,
+      "lin_err_standing": 0.01202843151986599,
+      "checkpoint": "model_last.pt"
+    },
+    {
+      "robot": "g1",
+      "delay_ms": 40.0,
+      "seed": 10000,
+      "num_envs": 1024,
+      "lin_err": 0.29018670320510864,
+      "yaw_err": 1.8209608793258667,
+      "fall_rate": 0.158203125,
+      "torque_sat": 0.0010719555055618418,
+      "lin_err_standing": 0.19869673252105713,
+      "checkpoint": "model_last.pt"
+    }
+  ]
+}
