@@ -47,8 +47,8 @@ rules, which override anything here. `docs/results.md` has every reported number
   exists locally (method: `experiments/byop_b1/remote_files.txt` + the check in section 8); save non-run files to
   `experiments/_session_files/<session>/`.
 - Auth expires: "Not signed in" → Parth runs `uv run antioch auth login` (interactive; the agent cannot).
-- **Live session:** ses-6YEFKE2X9FCFM7AS6HMF4Q9S48 (B2), not yet released. All earlier sessions were released
-  after verification.
+- **No session is live now.** All sessions, including B2's (ses-6YEF…, 656 files verified, extras in
+  `experiments/_session_files/`), were released after verification.
 
 ### Local
 - macOS, no GPU. `.venv` (uv). Tests: `.venv/bin/python -m pytest -q` (75 pass, CPU, ~15 s).
