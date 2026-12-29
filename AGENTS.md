@@ -16,7 +16,7 @@ Out of scope for now: manipulation, VLAs, world models, GNNs, transformers.
 The K1 has no wrists or actuated fingers.
 
 ## Current phase
-Phase 1 (Phase 0 gate passed, Parth signed off 2026-12-22). Update this line when a gate passes and Parth approves.
+Phase 2 (Phase 1 gate passed, Parth signed off 2026-12-28: V4 counts as one shared checkpoint, 1.00x V1 on G1 and 0.98x on K1). Phase 0 signed off 2026-12-22. Update this line when a gate passes and Parth approves.
 
 ## Hard rules
 1. Never send commands to a physical robot without Parth's explicit approval
@@ -155,6 +155,7 @@ in simulation. Then Parth decides on hardware.
 | T3 | K1 from scratch, at equal budget and at full budget |
 | T4 | Alignment plus full fine-tuning |
 | T5 | Alignment plus LoRA (Any2Any style) |
+| T5f | Frozen translator: obs + action adapters around frozen G1 SONIC (Phase 1 X method at SONIC scale). Run first, before T5 (Parth, 2026-12-28) |
 | T6 | TRACE style: T5 plus joint dynamics matching, encoder distillation,
        and easy-then-hard motions |
 | T7 | Joint G1 and K1 training with per-robot encoders and decoders |
