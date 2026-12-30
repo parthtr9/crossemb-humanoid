@@ -552,3 +552,36 @@ B1 at 0 / 40 ms: mjlab 0.133–0.139 / 0.151–0.158, falls ≤ 0.6% / ≤ 0.2%;
 - Passes the proposed bar (≤1.3×, <5% falls at 20 ms, both sims; not confirmed by Parth).
 - B1 on K1 stays up at 40 ms although the stock source itself falls 16% at 40 ms on G1.
 - Limitations: the held-out policy is a second seed of the same foreign recipe (same codebase, architecture, obs layout and training setup), so this shows coverage of a foreign recipe's seeds, not of an unrelated policy. The stock source gets the true lin vel (sim-only). MuJoCo baseline seed 0 only. Sim only. No too-good ablation run on this source (B1's ablation on held-out s2 stands).
+
+## Phase 2 pre-checks (not a benchmark) — 2026-12-29
+
+### Harness check on SONIC-K1's 10 sample clips (MuJoCo, macOS CPU)
+- **Clips:** `third_party/sonic-k1/examples/k1/motions/*.npz` (sonic-k1 @c586416), converted with `convert_k1_npz_to_motion_lib.py` after renaming the npz key `joint_names` -> `robot_joint_names`. These are SONIC-K1's own recorded rollouts, so they are easy, feasible references for K1. Not Bones-SEED test clips.
+- **Command (T1):** `python third_party/sonic-k1/gear_sonic/scripts/eval_k1_mujoco.py --checkpoint checkpoints/sonic-k1/sonic_k1_v1_actor.pt --onnx checkpoints/sonic-k1/onnx --motion-dir <samples motion_lib> --out <dir> --clips all --workers 4 --no-terminate`.
+- **Command (T2, replay):** `PYTHONPATH=src python -m xembody.sonic.k1_mujoco_eval --policy t2:<variant> | replay -- <same flags>`.
+- **Setup:** Python 3.11, torch 2.7.0, mujoco 3.3.7, onnxruntime; nominal (no noise, no latency, training torque limits); deterministic, so no seed. Code: uncommitted working tree on top of `cff7210`. Weights: SONIC-K1 HF Kyry10/sonic-k1 @2464d19a; G1 SONIC HF nvidia/GEAR-SONIC @6733128a.
+
+| Policy on K1 | "sonic" rule success (0.25 m) | MPJPE-L (mm, successful clips) | "official" success |
+|---|---|---|---|
+| T1: SONIC-K1 v1.0 (ONNX) | 10/10 | 20.3 | 8/10 |
+| T2: G1 SONIC release, joint map only | 10/10 | 33.9 | 7/10 |
+| T2: G1 SONIC sonic_v1_1 | 9/10 | 31.4 | 7/10 |
+| T2: G1 SONIC low_latency | 9/10 | 30.8 | 9/10 |
+| Reference replay (PD to the next reference frame, no policy) | 0/10 | n/a | 0/10 |
+
+- **Surprise, checked:** the G1 policy through the joint map alone keeps K1 up on these clips. Replaying the reference with PD falls on every clip, so the G1 policy's feedback does the balancing. These clips are easy (SONIC-K1's own feasible output); T2 on the 1,978 Bones-SEED test clips is the real number.
+- Only 10 clips; no 0.18 m rule yet; no delay sweep.
+- Note (later, 2026-12-30): these T2 rows used the stateful T2 (G1's own previous action in its history) and the deploy ONNX. The benchmark T2 is now `t2pt` (torch `sonic_release/last.pt`, last action rebuilt from the K1 action; equals T5f at init). See decisions 2026-12-29.
+
+### Bones-SEED test set, MuJoCo (test sim) — T1 reproduction check, 2026-12-30
+- **Data:** Bones-SEED @2f59b207 SOMA uniform BVH -> UMR @d1cdaeda (SONIC-K1 config, stride 2 = 60 fps) -> `convert_k1_npz_to_motion_lib.py`. Test = SONIC-K1's 1,985 test clips minus 7 mirror leaks = 1,978 (all retargeted, UMR status ok). QA (`motion_qa.py`): 1,970 pass; fails = 2 joint-speed glitches (85-92 rad/s), 6 float (standing on a 50 cm box, swimming). Train: 9,991, 9,879 pass QA (90 of the 112 fails are `come_down_50cm_box`); training keeps all 9,991, the list T1 trained on.
+- **Command:** `POLICY=sonic_k1 TAG=t1 CKPT=/workspace/ckpt/sonic-k1/sonic_k1_v1_actor.pt MOTION=/workspace/data/k1_umr/motion_lib_test OUT=outputs/p2_eval NOISE=1 bash scripts/p2_eval_mujoco.sh` (wraps `eval_k1_mujoco.py --clips all --no-terminate`, 10 s clips). Session ses-0DMFRMS8M9WYDQ2RK1ZAEXPDJ9, /opt/isaac venv (mujoco 4.2.0). Deterministic policy; eval seeds are the script's per-clip defaults. Code: uncommitted working tree on top of `cff7210`. Run IDs: `outputs/p2_eval/t1_{nominal,rr20,rr40}` (copies in `experiments/p2_sync/p2_eval/`).
+- **All 1,978 clips** (QA-filtered 1,970 numbers to follow with the 0.18 m rule):
+
+| T1 (SONIC-K1 v1.0) | SONIC rule (0.25 m) | official-like | MPJPE-L, SONIC-rule successes (mm) | Published (1,985 clips) |
+|---|---|---|---|---|
+| Nominal | 97.4% | 91.4% | 17.9 | 97.4% / 91.5%, 17.1 |
+| Booster caps + 20 ms, no obs noise | 97.0% | 90.1% | 17.7 | with noise: 97.1% / 90.6%, 17.6 |
+| Booster caps + 40 ms, no obs noise | 96.1% | 88.5% | 18.3 | with noise: 96.6% / 89.1%, 18.2 |
+
+- Success rates reproduce SONIC-K1's published v1.0 table; our retarget and eval harness are trusted from here. MPJPE-L is 0.1-0.8 mm higher (the published table does not say which rule's successes it averages over). The with-noise runs (direct comparison) are running.

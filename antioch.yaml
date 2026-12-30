@@ -34,6 +34,21 @@ services:
         # experiments/ holds local copies of run outputs (GBs): never upload; copy needed files to outputs/ by hand
         exclude: ["experiments/**", "MUJOCO_LOG.TXT"]
 
+  # Phase 2: SONIC / SONIC-K1 training on Isaac Sim 5.1 + Isaac Lab 2.3.2, UMR retargeting. Profile "sonic".
+  # SIMULATION ONLY. Bones-SEED is downloaded on the session (gated, academic licence); never synced back.
+  sonic_train:
+    profiles: [sonic]
+    build:
+      context: .
+      dockerfile: Dockerfile.sonic_train
+    resources:
+      gpu: rtx-pro-6000
+    sync:
+      - source: .
+        target: /workspace/project
+        # experiments/ holds local copies of run outputs (GBs): never upload; copy needed files to outputs/ by hand
+        exclude: ["experiments/**", "MUJOCO_LOG.TXT"]
+
 suites:
   smoke:
     description: "GPU simulator smoke test"

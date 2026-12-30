@@ -1,0 +1,56 @@
+# Phase 2 training image: SONIC / SONIC-K1 on Isaac Sim 5.1 + Isaac Lab 2.3.2 (Python 3.11), plus UMR (K1
+# retargeting) in its own Python 3.12 venv. SIMULATION ONLY. No weights, motion data or tokens are baked in:
+# checkpoints come from HF at run time, Bones-SEED is downloaded on the session with the user's token.
+# Install steps follow the official Isaac Lab v2.3.2 pip guide and Isaac Sim 5.1 Python install docs.
+FROM antioch-engine/base
+
+ENV ANTIOCH_PROJECT_DIR=/workspace/project \
+    OMNI_KIT_ACCEPT_EULA=YES \
+    PIP_NO_CACHE_DIR=1
+WORKDIR /workspace/project
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      git git-lfs build-essential cmake tmux wget curl ca-certificates \
+      libegl1 libgl1 libglu1-mesa libglib2.0-0 libsm6 libice6 libxt6 libxrender1 libxext6 libx11-6 \
+      libxrandr2 libxinerama1 libxcursor1 libxi6 libvulkan1 libgomp1 ffmpeg \
+ && rm -rf /var/lib/apt/lists/* && git lfs install --system
+
+# ---- Isaac venv (Python 3.11) ----
+RUN uv venv /opt/isaac --python 3.11 --seed
+ENV VIRTUAL_ENV=/opt/isaac PATH=/opt/isaac/bin:$PATH
+RUN pip install --upgrade pip \
+ && pip install -U torch==2.7.0 torchvision==0.22.0 --index-url https://download.pytorch.org/whl/cu128 \
+ && pip install "isaacsim[all,extscache]==5.1.0" --extra-index-url https://pypi.nvidia.com
+
+# Isaac Lab v2.3.2 (37ddf626), extensions only. isaaclab.sh --install exited 0 without installing anything into
+# this venv, so the extensions are pip-installed directly; flatdict 4.0.1 needs pkg_resources (setuptools<81).
+RUN git clone -q https://github.com/isaac-sim/IsaacLab.git /opt/IsaacLab \
+ && cd /opt/IsaacLab && git checkout -q 37ddf626871758333d6ed89cf64ad702aef127d0 \
+ && pip install "setuptools<81" && pip install --no-build-isolation flatdict==4.0.1 \
+ && for p in isaaclab isaaclab_assets isaaclab_tasks isaaclab_rl; do pip install -e source/$p || exit 1; done
+
+# SONIC-K1 @c5864160 (fork of GR00T-WholeBodyControl with K1). LFS: G1 + K1 robot model data only.
+RUN git clone -q --filter=blob:none --no-checkout https://github.com/Kyk0/sonic-k1.git /opt/sonic-k1 \
+ && cd /opt/sonic-k1 && GIT_LFS_SKIP_SMUDGE=1 git checkout -q c5864160ed476b2d72be88a53c9be02b19fbed9c \
+ && git lfs pull --include="gear_sonic/data/**" \
+ && pip install -e "gear_sonic/[training]" huggingface_hub onnx onnxruntime \
+ # Pins found by the 2026-12-29 training smoke: pyarrow>=21 and datasets 5 need numpy 2 / a newer hub (SONIC pins
+ # numpy 1.26.4); tensordict is not pulled in without Isaac Lab's RL extras; vector_quantize_pytorch>1.34.0 asserts
+ # the FSQ codebook (32^32) fits in int64 and refuses SONIC's quantizer.
+ && pip install "pyarrow==20.0.0" "datasets==3.6.0" "tensordict==0.8.3" termcolor \
+ && pip install --no-deps "vector_quantize_pytorch==1.34.0"
+ENV SONIC_K1_DIR=/opt/sonic-k1
+
+# ---- UMR venv (Python 3.12) ----
+# UMR documents torch 2.4.1+cu121, which has no Blackwell (sm_120) kernels; use the cu128 build instead.
+RUN git clone -q https://github.com/hanyang9/UMR.git /opt/UMR \
+ && cd /opt/UMR && git checkout -q d1cdaedaf67a827198da71c5fa831f48b2e51f91 \
+ && uv venv /opt/umr --python 3.12 --seed \
+ && /opt/umr/bin/pip install -U torch==2.7.0 --index-url https://download.pytorch.org/whl/cu128 \
+ && /opt/umr/bin/pip install -r requirements-umr.txt
+# SONIC-K1's UMR config and K1 model for the official K1_22dof (docs/k1/umr/README.md).
+RUN mkdir -p /opt/UMR/assets/booster_k1_official \
+ && cp /opt/sonic-k1/docs/k1/umr/humanoid_retarget_k1_official.json /opt/UMR/robot_configs/ \
+ && cp /opt/sonic-k1/docs/k1/umr/K1_22dof_umr.xml /opt/UMR/assets/booster_k1_official/ \
+ && cp -r /opt/sonic-k1/gear_sonic/data/assets/robot_description/urdf/k1/meshes /opt/UMR/assets/booster_k1_official/meshes
+ENV UMR_DIR=/opt/UMR
