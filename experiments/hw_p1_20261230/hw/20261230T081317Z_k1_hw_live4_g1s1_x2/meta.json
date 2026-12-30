@@ -1,0 +1,75 @@
+{
+ "robot": "k1",
+ "backend": "robot",
+ "dry_run": false,
+ "policy": "policies/k1_from_g1_v1g1s1_x2.onnx",
+ "policy_md5": "7d03d22e69db6f43d4822fd5fe1263da",
+ "params_md5": "6a047909d6c0019bcb51317ddd2a4238",
+ "commit": "bd4d805+uncommitted-deploy",
+ "joint_names_sdk": [
+  "aahead_yaw_joint",
+  "aahead_pitch_joint",
+  "aaleft_shoulder_pitch_joint",
+  "left_shoulder_roll_joint",
+  "left_elbow_pitch_joint",
+  "left_elbow_yaw_joint",
+  "aaright_shoulder_pitch_joint",
+  "right_shoulder_roll_joint",
+  "right_elbow_pitch_joint",
+  "right_elbow_yaw_joint",
+  "left_hip_pitch_joint",
+  "left_hip_roll_joint",
+  "left_hip_yaw_joint",
+  "left_knee_pitch_joint",
+  "left_ankle_pitch_joint",
+  "left_ankle_roll_joint",
+  "right_hip_pitch_joint",
+  "right_hip_roll_joint",
+  "right_hip_yaw_joint",
+  "right_knee_pitch_joint",
+  "right_ankle_pitch_joint",
+  "right_ankle_roll_joint"
+ ],
+ "end_reason": "schedule finished",
+ "policy_seconds_run": 16.0,
+ "schedule": [
+  [
+   4.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  [
+   3.0,
+   0.0,
+   0.0,
+   1.0
+  ],
+  [
+   3.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  [
+   3.0,
+   0.0,
+   0.0,
+   -1.0
+  ],
+  [
+   3.0,
+   0.0,
+   0.0,
+   0.0
+  ]
+ ],
+ "max_tilt_deg": 35.0,
+ "soft_start_s": 3.0,
+ "time_utc": "20261230T081317Z",
+ "mode_end": "DAMPING",
+ "sim_fell": false,
+ "sim_belt_force_max_N": null,
+ "sim_release_belt": false,
+ "log_keys": "t phase(0 soft start,1 hold,2 policy) cmd(G1 units) gravity gyro q dq tau (SDK order) obs(166) action(31 slots) target(SDK order, after limit) flags(1 range,2 torque) loop_ms"
+}

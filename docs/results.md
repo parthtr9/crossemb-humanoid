@@ -584,4 +584,42 @@ B1 at 0 / 40 ms: mjlab 0.133–0.139 / 0.151–0.158, falls ≤ 0.6% / ≤ 0.2%;
 | Booster caps + 20 ms, no obs noise | 97.0% | 90.1% | 17.7 | with noise: 97.1% / 90.6%, 17.6 |
 | Booster caps + 40 ms, no obs noise | 96.1% | 88.5% | 18.3 | with noise: 96.6% / 89.1%, 18.2 |
 
-- Success rates reproduce SONIC-K1's published v1.0 table; our retarget and eval harness are trusted from here. MPJPE-L is 0.1-0.8 mm higher (the published table does not say which rule's successes it averages over). The with-noise runs (direct comparison) are running.
+| Booster caps + 20 ms + obs noise | 96.5% | 89.4% | 18.2 | 97.1% / 90.6%, 17.6 |
+| Booster caps + 40 ms + obs noise | 95.8% | 87.6% | 18.9 | 96.6% / 89.1%, 18.2 |
+
+- Nominal reproduces SONIC-K1's published v1.0 numbers (97.4% / 91.4% vs 97.4% / 91.5%). Under the like-for-like real-robot condition (with obs noise) ours is 0.6-0.8 points lower on the SONIC rule and 1.2-1.5 points lower on official-like, with MPJPE-L 0.6-0.7 mm higher. Likely causes, not checked: our retarget is a re-run of UMR (not their files), 1,978 vs 1,985 clips, mujoco 4.2.0 here vs their unknown version, obs-noise sampling. Close enough to trust the harness for comparisons that all run through it; not an exact reproduction. Run IDs also `t1_rr20n`, `t1_rr40n`. Commit of the code: `bd4d805` (local).
+
+## Hardware, K1 on a fixed gantry: G1 velocity policies through the translator (2026-12-30)
+
+First real-robot runs of Phase 1 policies. Deploy check, **not a benchmark**: one run per policy, fixed gantry with a
+slack rope, no ground-truth body velocity (turn rate is the K1 IMU gyro while the rope twists). Parth ran each live run
+(per-run go-ahead = his ENTER in the app).
+
+- Robot: Booster K1 (firmware 1.9.0.6), policy on the robot CPU at 50 Hz (loop 3–4 ms mean).
+- Code: `deploy/velocity/` (kit `deploy/kits/velocity_kit`, built by `deploy/velocity/make_kit.sh`), on commit `bd4d805`
+  plus the then-uncommitted deploy code (kit `COMMIT` file: `bd4d805+uncommitted-deploy`). Policy md5s below.
+- Command: `./run_k1.sh --policy policies/<file> --tag <tag>` on the K1 (in `script` for a transcript).
+  Schedule (`runtime.SCHEDULE`): stand 4 s, turn in place wz +1.0 rad/s 3 s, stand 3 s, wz −1.0 3 s, stand 3 s.
+  Small commands (|v| ≤ 0.15 m/s, |wz| ≤ 0.3) make none of these policies step in the test sim, so turning was used.
+- Logs: `experiments/hw_p1_20261230/hw/<run>/` (log.npz, meta.json, terminal logs); summary
+  `experiments/hw_p1_20261230/summarize.py`; plots `scripts/compare_hw_runs.py` → `hw/compare_native_vs_*/`.
+- Sim reference: same app on the MuJoCo test sim (`experiments/hw_p1_20261230_rehearse.sh`, `sim/`).
+
+| Run | Policy on K1 (md5) | Turn + / − (cmd ±1.0, rad/s) | Max tilt | Peak torque / cap | Step rate | End |
+|---|---|---|---|---|---|---|
+| `20261230T080716Z_k1_hw_live1_k1native` | V1-K1 s2, native (a294c82a) | +0.92 / −0.87 | 8.2° | 1.01 (2% of ticks capped, last stand) | 2.0 Hz | finished |
+| `20261230T081026Z_k1_hw_live2_g1s2_x2` | V1-G1 s2 via X2 s0, **held out** (cb522a32) | +0.88 / −0.86 | 10.9° (right turn) | 0.66 | 2.06 Hz | finished |
+| `20261230T081206Z_k1_hw_live3_g1s0_x2` | V1-G1 s0 via X2 s0, trained on (2b33c839) | +0.84 / −0.88 | 3.2° | 0.59 | 2.06 Hz | finished |
+| `20261230T081317Z_k1_hw_live4_g1s1_x2` | V1-G1 s1 via X2 s0, trained on (7d03d22e) | +0.87 / −0.84 | 3.5° | 0.61 | 2.0 Hz | finished |
+
+Sim references (MuJoCo, same app): V1-K1 s2 on K1 turns ~1.07 rad/s at wz 1.0; V1-G1 s2 via X2 on K1 +1.08 / −0.30;
+**V1-G1 s2 on its own G1 (sim) only 0.16 / −0.18** (it barely steps at wz 1.0).
+
+Similarity to the K1's own policy (`compare_hw_runs.py`, correlation of which joints move how much, per segment):
+turns 0.62–0.96, step rate equal (2.0 vs 2.0–2.33 Hz), torque use equal (mean 0.09 of cap). The held-out s2 policy's
+right turn was less clean: hips twisted (left hip pitch +0.35 rad), tilt up to 11°.
+
+Limitations: one trial each; fixed gantry (rope may help balance; no walking); turn rate from the gyro, not ground
+truth; the G1 itself was not run (G1 SONIC and native G1 policies are Parth's earlier runs / sim only); the translated
+policies turn on the real K1 although the same G1 policy hardly turns on its own simulated G1, so this shows the
+adapter makes the K1 do what the command asks, not that it reproduces the G1 policy's own motion.

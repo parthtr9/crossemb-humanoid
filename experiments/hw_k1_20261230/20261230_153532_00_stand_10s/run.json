@@ -1,0 +1,23 @@
+{
+ "motion": "/home/booster/sonic_k1_kit/motions/00_stand_10s.npz",
+ "policy": "/home/booster/sonic_k1_kit/policy/policy_g1.onnx",
+ "kd_scale": 1.0,
+ "clip_seconds": 10.0,
+ "policy_seconds_run": 9.98,
+ "policy_steps_planned": 499,
+ "completed": true,
+ "end_reason": "clip finished",
+ "backend": "robot",
+ "dry_run": false,
+ "torque_caps": "booster_deploy",
+ "range_clamped_steps": 499,
+ "torque_capped_steps": 0,
+ "soft_start_s": 3.0,
+ "hold_s": 1.0,
+ "gain_ramp_s": 0.0,
+ "max_tilt_rad": 1.2,
+ "max_tilt_err_rad": 0.6,
+ "vel_frac": 0.9,
+ "time": "2026-12-30T15:35:47",
+ "log_keys": "t phase(0 soft start, 1 policy) rpy gyro q qd tau_est (serial order) action (IsaacLab order) target kp (serial) flags(1 range, 2 torque) loop_ms"
+}

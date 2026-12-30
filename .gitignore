@@ -12,3 +12,7 @@ experiments/*/ckpt*/
 .env
 wandb/
 checkpoints/
+
+# robot deploy kits and run logs (contain policy weights / raw robot logs)
+deploy/kits/
+deploy/velocity/runs/

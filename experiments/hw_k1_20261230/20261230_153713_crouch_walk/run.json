@@ -1,0 +1,23 @@
+{
+ "motion": "/home/booster/sonic_k1_kit/motions/crouch_walk.npz",
+ "policy": "/home/booster/sonic_k1_kit/policy/policy_g1.onnx",
+ "kd_scale": 1.0,
+ "clip_seconds": 4.84,
+ "policy_seconds_run": 0.0,
+ "policy_steps_planned": 241,
+ "completed": false,
+ "end_reason": "not standing like the clip's first frame after the soft start (tilt 49 deg, clip 38 deg, roll -29 pitch +42): feet on the floor? belt slack?",
+ "backend": "robot",
+ "dry_run": false,
+ "torque_caps": "booster_deploy",
+ "range_clamped_steps": 0,
+ "torque_capped_steps": 130,
+ "soft_start_s": 3.0,
+ "hold_s": 1.0,
+ "gain_ramp_s": 0.0,
+ "max_tilt_rad": 1.2,
+ "max_tilt_err_rad": 0.6,
+ "vel_frac": 0.9,
+ "time": "2026-12-30T15:37:17",
+ "log_keys": "t phase(0 soft start, 1 policy) rpy gyro q qd tau_est (serial order) action (IsaacLab order) target kp (serial) flags(1 range, 2 torque) loop_ms"
+}
