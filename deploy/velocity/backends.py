@@ -44,6 +44,46 @@ class K1Backend:
         self.b = BoosterK1(net, dry_run)
         self.dry = dry_run
         self.on_remote = None  # Booster remote damping goes through the firmware, not through us
+        self._odom = None
+        try:  # Booster's own odometry (read-only subscription on the kit's node), logged as a speed estimate
+            from nav_msgs.msg import Odometry
+            from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
+
+            self.b.node.create_subscription(Odometry, "/odom", self._on_odom, QoSProfile(
+                depth=1, reliability=ReliabilityPolicy.BEST_EFFORT, history=HistoryPolicy.KEEP_LAST))
+        except Exception as e:  # noqa: BLE001
+            print(f"[k1] no /odom logging: {e}")
+        self._btn_prev = False
+        try:  # Booster remote buttons -> damp (A/B/X/Y/back/start, rising edge), so the person holding the robot can stop it
+            from booster_interface.msg import RemoteControllerState
+            from rclpy.qos import HistoryPolicy, QoSProfile, ReliabilityPolicy
+
+            self.b.node.create_subscription(RemoteControllerState, "/remote_controller_state", self._on_remote, QoSProfile(
+                depth=10, reliability=ReliabilityPolicy.BEST_EFFORT, history=HistoryPolicy.KEEP_LAST))
+            self.remote_ok = True
+        except Exception as e:  # noqa: BLE001
+            self.remote_ok = False
+            print(f"[k1] !! remote buttons will NOT damp: {e}")
+
+    def _on_remote(self, m):
+        pressed = bool(m.a or m.b or m.x or m.y or m.back or m.start)
+        if pressed and not self._btn_prev and self.on_remote is not None:
+            self.on_remote("remote button")
+        self._btn_prev = pressed
+
+    def _on_odom(self, m):
+        import math as _m
+
+        q = m.pose.pose.orientation
+        yaw = _m.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
+        tw = m.twist.twist
+        self._odom = (m.pose.pose.position.x, m.pose.pose.position.y, yaw, tw.linear.x, tw.linear.y, tw.angular.z, time.monotonic())
+
+    def odom(self):
+        o = self._odom
+        if o is None:
+            return None
+        return np.array([*o[:6], time.monotonic() - o[6]])
 
     @property
     def mode(self):
@@ -63,6 +103,10 @@ class K1Backend:
 
     def damp(self, reason):
         return self.b.damp(reason)
+
+    def walk(self):
+        """Hand the robot to Booster's own walking controller (it stands in place). Kit robot.py: stop commanding, kWalking."""
+        return self.b.walk()
 
     def now(self):
         return time.monotonic()
@@ -327,6 +371,15 @@ class SimBackend:
             dt = self.wall0 + self.t - time.monotonic()
             if dt > 0:
                 time.sleep(dt)
+
+    def odom(self):
+        """Ground-truth root pose / body-frame velocity (sim), same layout as K1Backend.odom()."""
+        ts = self.ts
+        lv, av = ts.root_vel_b()
+        R = ts._root_rot()
+        yaw = float(np.arctan2(R[1, 0], R[0, 0]))
+        x, y = ts.d.xpos[ts.root][:2]
+        return np.array([x, y, yaw, lv[0], lv[1], av[2], 0.0])
 
     def root_height(self):
         return float(self.ts.d.xpos[self.ts.root][2])

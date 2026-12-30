@@ -61,9 +61,9 @@ def load_run(d: Path):
                 tau_pd=tau_pd, tau_est=np.abs(L["tau"][m]) / p.effort, mask=p.mask > 0)
 
 
-def segments():
+def segments(schedule=None):
     out, t0 = [], 0.0
-    for dur, vx, vy, wz in rt.SCHEDULE:
+    for dur, vx, vy, wz in (schedule or rt.SCHEDULE):
         lab = "stand" if vx == vy == wz == 0 else ("forward" if vx else ("turn" if wz else "side"))
         out.append((lab, t0, t0 + dur))
         t0 += dur
@@ -104,7 +104,7 @@ def main() -> None:
            "b": {"dir": a.b, **{k: B["meta"][k] for k in ("robot", "policy", "policy_md5", "backend", "end_reason", "policy_seconds_run")}},
            "shared_slots": [names[s] for s in sh], "segments": []}
     n = min(len(A["t"]), len(B["t"]))
-    for lab, t0, t1 in segments():
+    for lab, t0, t1 in segments(A["meta"].get("schedule")):
         i0, i1 = int(round(t0 / rt.POLICY_DT)), min(int(round(t1 / rt.POLICY_DT)), n)
         if i1 - i0 < 25:
             continue
@@ -135,7 +135,7 @@ def main() -> None:
     for r_, lab_ in ((A, la), (B, lb)):
         ax[-1].plot(r_["t"][:n], np.degrees(np.arccos(np.clip(-r_["grav"][:n, 2], -1, 1))), lw=1, label=lab_)
     ax[-1].set_ylabel("tilt deg", fontsize=7, rotation=0, ha="right")
-    for _, t0, t1 in segments():
+    for _, t0, t1 in segments(A["meta"].get("schedule")):
         for x in ax:
             x.axvline(t0, color="0.85", lw=0.8)
     ax[0].legend(fontsize=7, loc="upper right")

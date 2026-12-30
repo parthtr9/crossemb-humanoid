@@ -589,10 +589,10 @@ B1 at 0 / 40 ms: mjlab 0.133–0.139 / 0.151–0.158, falls ≤ 0.6% / ≤ 0.2%;
 
 - Nominal reproduces SONIC-K1's published v1.0 numbers (97.4% / 91.4% vs 97.4% / 91.5%). Under the like-for-like real-robot condition (with obs noise) ours is 0.6-0.8 points lower on the SONIC rule and 1.2-1.5 points lower on official-like, with MPJPE-L 0.6-0.7 mm higher. Likely causes, not checked: our retarget is a re-run of UMR (not their files), 1,978 vs 1,985 clips, mujoco 4.2.0 here vs their unknown version, obs-noise sampling. Close enough to trust the harness for comparisons that all run through it; not an exact reproduction. Run IDs also `t1_rr20n`, `t1_rr40n`. Commit of the code: `bd4d805` (local).
 
-## Hardware, K1 on a fixed gantry: G1 velocity policies through the translator (2026-12-30)
+## Hardware, K1 on the floor, held up by hand: G1 velocity policies through the translator (2026-12-30)
 
-First real-robot runs of Phase 1 policies. Deploy check, **not a benchmark**: one run per policy, fixed gantry with a
-slack rope, no ground-truth body velocity (turn rate is the K1 IMU gyro while the rope twists). Parth ran each live run
+First real-robot runs of Phase 1 policies. Deploy check, **not a benchmark**: one run per policy, K1 standing on the floor
+with Parth holding it up by hand (correction, Parth: not a gantry), no ground-truth body velocity (turn rate is the K1 IMU gyro). Parth ran each live run
 (per-run go-ahead = his ENTER in the app).
 
 - Robot: Booster K1 (firmware 1.9.0.6), policy on the robot CPU at 50 Hz (loop 3–4 ms mean).
@@ -619,7 +619,80 @@ Similarity to the K1's own policy (`compare_hw_runs.py`, correlation of which jo
 turns 0.62–0.96, step rate equal (2.0 vs 2.0–2.33 Hz), torque use equal (mean 0.09 of cap). The held-out s2 policy's
 right turn was less clean: hips twisted (left hip pitch +0.35 rad), tilt up to 11°.
 
-Limitations: one trial each; fixed gantry (rope may help balance; no walking); turn rate from the gyro, not ground
+Limitations: one trial each; held up by hand (Parth: the hand gave no help with balance or motion); no walking in these runs; turn rate from the gyro, not ground
 truth; the G1 itself was not run (G1 SONIC and native G1 policies are Parth's earlier runs / sim only); the translated
 policies turn on the real K1 although the same G1 policy hardly turns on its own simulated G1, so this shows the
 adapter makes the K1 do what the command asks, not that it reproduces the G1 policy's own motion.
+
+### Walking, same setup (K1 on the floor, held up by hand), 2026-12-30
+
+Walking forward with the same 4 policies (one run each), then the stop. Deploy check, **not a benchmark**.
+
+- Command: `./run_k1.sh --policy policies/<file> --tag <tag> --schedule walk` on the K1. Schedule `walk`
+  (`runtime.SCHEDULES`): stand 3 s, vx 0.5 m/s G1 units (0.41 m/s on the K1 after the sqrt-leg-length scale) for 4 s,
+  stand 3 s. Runs 1–4 damp at the end (old ending); runs 5–6 use `--end stand` (new default: the policy keeps balancing
+  at zero command until ENTER = hand over to Booster's stand controller, or SPACE / remote = damp).
+- Kit commit: `d38bf48+uncommitted-deploy` (runs 1–6). Uncommitted changes vs `d38bf48`: walk schedule, odometry log,
+  Booster remote buttons damp, remote armed only after the first ENTER (from run 2b), `--end stand` (from run 5).
+- Distance: K1 `/odom` (the robot's own estimate, not ground truth). One tape check (Parth, run 2b): about 2.3 m in
+  total vs odom 2.4 m (walk 1.40 + stand 1.00).
+- Logs: `experiments/hw_p1_20261230/hw_walk/<run>/`; per-segment summary `experiments/hw_p1_20261230/summarize.py`;
+  similarity `scripts/compare_hw_runs.py` → `hw_walk/compare_*`.
+- Sim reference (MuJoCo test sim, same app, no support): walk 1.38 / 0.96 / 1.34 / 1.28 m (native / s2 / s0 / s1), and
+  every policy stops dead within 0.2 s of the zero command (`scripts/sim_stop_probe.py`, `nominal`).
+
+| Run | Policy on K1 (md5) | Walk 4 s (odom) | Next 3 s (odom) | Max tilt walk / after | Torque at cap after | Joint-motion corr. vs native (walk) |
+|---|---|---|---|---|---|---|
+| `20261230T082825Z_k1_hw_walk1_k1native` | V1-K1 s2, native (a294c82a) | 1.81 m (0.45 m/s) | 0.76 m | 8.7° / 8.1° | 5% of ticks | — |
+| `20261230T083104Z_k1_hw_walk2b_g1s2_x2` | V1-G1 s2 via X2, **held out** (cb522a32) | 1.40 m (0.35 m/s) | 1.00 m | 5.0° / 8.7° | 5% | 0.99 |
+| `20261230T083236Z_k1_hw_walk3_g1s0_x2` | V1-G1 s0 via X2 (2b33c839) | 2.05 m (0.51 m/s) | **2.06 m, speeding up to 0.69 m/s** | 9.7° / 11.4° | **30%** | 0.99 |
+| `20261230T083451Z_k1_hw_walk4_g1s1_x2` | V1-G1 s1 via X2 (7d03d22e) | 2.30 m (0.57 m/s) | 1.56 m (0.52 m/s) | 9.8° / 11.0° | 26% | 0.97 |
+| `20261230T083844Z_k1_hw_walk5_k1native_stand` | V1-K1 s2, native, `--end stand` | 2.17 m (0.54 m/s) | 0.81 m, then 0.10 m in 3–10 s, still after 10 s | 9.9° / 9.8° | 4% | — |
+| `20261230T084036Z_k1_hw_walk6_g1s0_x2_stand` | V1-G1 s0 via X2, `--end stand` | 1.42 m (0.36 m/s) | 1.16 m, then 2.23 m in 3–10 s, 2.01 m in 10–20 s, still after ~20 s | 5.3° / 10.6° | 27% (0–3 s) | 0.97 (vs run 5) |
+
+All runs finished their schedule with no guard trip and no fall (runs 5 and 6 ended when Parth pressed the remote B
+after 43 s / 52 s of standing). Not run: `walk2_g1s2_x2` (`20261230T082920Z`) ended before any command, see below.
+
+What it shows:
+- **Walking transfers.** All three G1 policies walked the real K1 through the adapter, including the held-out s2, with
+  the same step rate (2.0–2.25 Hz) and the same joint pattern as the K1's own policy (correlation 0.97–0.99).
+  The real K1 walked farther than the sim for every policy (e.g. native 1.81–2.17 m vs 1.38 m in sim).
+- **Stopping does not transfer well.** After the zero command, the K1's own policy settles in ~3–6 s. The adapted G1
+  policies keep walking: s0 kept going ~20 s and ~5.4 m (run 6), with the ankles at the torque cap 17–30% of the time.
+  In the nominal test sim all of them stop dead, so this is a sim-to-real gap (cause being probed in sim, below).
+- **Variance is large.** The same s0 policy walked 2.05 m (run 3) and 1.42 m (run 6).
+- **Measured ankle torque exceeds the 20 Nm cap briefly** (up to 37.7 Nm, run 3; 30 Nm, run 1). The cap limits the 50 Hz
+  target; the motor's faster PD loop can exceed it between ticks, likely at foot impact.
+
+Safety note (run `20261230T082920Z_k1_hw_walk2_g1s2_x2`): the Booster remote damp was armed from launch, so a remote press
+while Parth stood the robot up, before his first ENTER, made the app send a damping command and switch the K1 to DAMPING.
+That broke "nothing is sent before the go-ahead". Fixed for run 2b on: remote buttons are ignored until the first ENTER.
+
+Limitations: one trial per policy; held up by hand (Parth: the hand gave no help with balance or motion); distance from the robot's
+own odometry (one tape check); no K1 → G1 direction (G1 not connected); the hand-over to Booster's stand controller
+(`--end stand`, ENTER) has not been tried on the robot yet.
+
+### Sim probe: what makes a policy keep walking after the stop command? (2026-12-30)
+
+`scripts/sim_stop_probe.py` (MuJoCo test sim, K1, no support): stand 3 s, vx 0.5 G1 units 4 s, then 25 s at zero
+command; one change at a time. Measures distance after the stop command and the time until the 1 s mean speed stays
+under 0.05 m/s. Same 4 ONNX files as the K1 kit. Deterministic (1 run) except obs noise (3 seeds).
+Command: `PYTHONPATH=src .venv/bin/python scripts/sim_stop_probe.py --out experiments/hw_p1_20261230/sim_stop_probe`
+(round 2: `--conds obs_noise imu_pitch+3deg imu_pitch-3deg imu_pitch+6deg ankle_pitch_bias+0.05 ankle_pitch_bias-0.05
+--out .../sim_stop_probe/round2`). Results: `experiments/hw_p1_20261230/sim_stop_probe/{run.log,results.json,round2*}`.
+Code: commit `d38bf48` + uncommitted `scripts/sim_stop_probe.py`.
+
+| Condition | After stop, all 4 policies | Stops within |
+|---|---|---|
+| nominal; delay 20 / 40 / 60 ms; foot friction ×0.5 / ×0.3; kp ×0.7 / ×1.3; no torque cap; training obs noise; IMU pitch bias +3 / −3 / +6°; ankle-pitch encoder bias ±0.05 rad | 0.01–0.09 m | 0.8 s |
+| constant forward push 10 N on the trunk | native 11.7 m, s0 9.2 m, s1 15.3 m; s2 0.16 m | never (native too) |
+| constant forward push 20 N | 6–26 m; native and s2 fall at ~12 s | never |
+
+Result: **none of the tested sim changes reproduces the hardware pattern** (native stops, translated G1 policies keep
+stepping). A constant forward push makes every policy keep walking, the K1's own included, so an external push does not
+explain why the translated policies stop worse. Not yet tested: actuator dynamics (motor bandwidth, the firmware PD
+exceeding the 20 Nm cap between ticks), mass / inertia mismatch, and repeat
+hardware runs (one run per policy; s0 walked 2.05 m once and 1.42 m once). The first round's obs-noise row was invalid
+(the probe put noise on masked slots); it was fixed and rerun in round 2.
+Also seen: kp ×1.3 is the only change that lengthens the walk (native 1.42 → 1.63 m), in the direction of the hardware
+(1.81–2.17 m), but it does not stop the policies from stopping.

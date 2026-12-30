@@ -37,18 +37,26 @@ K1_VEL_LIMIT = {"head": 7.85, "arm": 33.51, "leg": 14.66, "ankle": 17.59}
 G1_VEL_LIMIT = 25.0
 
 
-def schedule_command(t: float) -> np.ndarray | None:
+# Walk (2026-12-30, K1 on the floor, held / spotted by Parth): vx 0.5 G1 units (K1 0.41 m/s), ~1.5 m. In the test sim
+# all 4 K1 policies walk at 0.5 (achieved 0.32-0.44 G1 units); at 0.3 the held-out V1-G1 s2 via X2 does not move.
+SCHEDULES = {
+    "turn": SCHEDULE,
+    "walk": [(3.0, 0.0, 0.0, 0.0), (4.0, 0.5, 0.0, 0.0), (3.0, 0.0, 0.0, 0.0)],
+}
+
+
+def schedule_command(t: float, schedule=None) -> np.ndarray | None:
     """Command at time t since the policy start, or None once the schedule is over."""
     t0 = 0.0
-    for dur, vx, vy, wz in SCHEDULE:
+    for dur, vx, vy, wz in (schedule or SCHEDULE):
         if t < t0 + dur:
             return np.array([vx, vy, wz])
         t0 += dur
     return None
 
 
-def schedule_seconds() -> float:
-    return sum(s[0] for s in SCHEDULE)
+def schedule_seconds(schedule=None) -> float:
+    return sum(s[0] for s in (schedule or SCHEDULE))
 
 
 def rpy_to_quat(r, p, y):

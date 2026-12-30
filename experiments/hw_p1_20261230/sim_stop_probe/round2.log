@@ -1,0 +1,34 @@
+condition       policy            walk m after m   0-3  3-10 10-25 stop s  sat% fell
+obs_noise       k1_native_v1k1s2    1.42    0.03  0.03  0.00  0.00   0.38   0.5 
+obs_noise       k1_native_v1k1s2    1.39    0.03  0.02  0.00  0.00   0.06   0.3 
+obs_noise       k1_native_v1k1s2    1.40    0.03  0.04  0.00  0.00   0.08   0.0 
+obs_noise       g1s0_x2             1.29    0.05  0.06  0.01  0.00   0.18   0.2 
+obs_noise       g1s0_x2             1.32    0.02  0.02  0.01  0.01   0.12   0.0 
+obs_noise       g1s0_x2             1.30    0.05  0.05  0.00  0.00   0.30   0.0 
+obs_noise       g1s1_x2             1.32    0.04  0.05  0.01  0.00   0.22   0.5 
+obs_noise       g1s1_x2             1.29    0.05  0.04  0.00  0.00   0.20   0.0 
+obs_noise       g1s1_x2             1.30    0.03  0.04  0.00  0.00   0.22   0.2 
+obs_noise       g1s2_x2             0.99    0.02  0.02  0.01  0.00   0.24   0.0 
+obs_noise       g1s2_x2             1.01    0.01  0.01  0.00  0.01   0.08   0.0 
+obs_noise       g1s2_x2             0.98    0.03  0.03  0.00  0.00   0.12   0.0 
+imu_pitch+3deg  k1_native_v1k1s2    1.26    0.03  0.03  0.00  0.00   0.16   0.2 
+imu_pitch+3deg  g1s0_x2             1.25    0.05  0.05  0.00  0.00   0.10   0.0 
+imu_pitch+3deg  g1s1_x2             1.19    0.04  0.04  0.00  0.00   0.08   0.0 
+imu_pitch+3deg  g1s2_x2             0.86    0.03  0.03  0.00  0.00   0.04   0.0 
+imu_pitch-3deg  k1_native_v1k1s2    1.61    0.04  0.04  0.00  0.00   0.38   0.2 
+imu_pitch-3deg  g1s0_x2             1.45    0.05  0.05  0.00  0.00   0.44   0.6 
+imu_pitch-3deg  g1s1_x2             1.49    0.02  0.02  0.00  0.00   0.80   0.6 
+imu_pitch-3deg  g1s2_x2             1.03    0.02  0.02  0.00  0.00   0.22   0.0 
+imu_pitch+6deg  k1_native_v1k1s2    1.14    0.03  0.03  0.00  0.00   0.00   0.0 
+imu_pitch+6deg  g1s0_x2             1.19    0.06  0.06  0.00  0.00   0.10   0.0 
+imu_pitch+6deg  g1s1_x2             1.10    0.03  0.03  0.00  0.00   0.04   0.0 
+imu_pitch+6deg  g1s2_x2             0.76    0.02  0.02  0.00  0.00   0.00   0.0 
+ankle_pitch_bias+0.05 k1_native_v1k1s2    1.39    0.06  0.06  0.00  0.00   0.28   0.5 
+ankle_pitch_bias+0.05 g1s0_x2             1.31    0.05  0.05  0.00  0.00   0.16   0.4 
+ankle_pitch_bias+0.05 g1s1_x2             1.25    0.03  0.03  0.00  0.00   0.12   0.2 
+ankle_pitch_bias+0.05 g1s2_x2             0.99    0.02  0.02  0.00  0.00   0.08   0.0 
+ankle_pitch_bias-0.05 k1_native_v1k1s2    1.42    0.05  0.05  0.00  0.00   0.22   0.2 
+ankle_pitch_bias-0.05 g1s0_x2             1.33    0.04  0.04  0.00  0.00   0.16   0.0 
+ankle_pitch_bias-0.05 g1s1_x2             1.33    0.05  0.05  0.00  0.00   0.18   0.0 
+ankle_pitch_bias-0.05 g1s2_x2             0.92    0.01  0.01  0.00  0.00   0.42   0.0 
+-> /Users/parth/Desktop/crossemb-humanoid/experiments/hw_p1_20261230/sim_stop_probe/round2/results.json
