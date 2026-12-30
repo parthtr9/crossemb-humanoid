@@ -2,10 +2,11 @@
 
 A learned translator that runs a control policy trained on one humanoid on another: Unitree G1 (29 DoF,
 33 kg) and Booster K1 (22 DoF, 20 kg), in both directions. That includes policies the translator was not
-trained with. Results so far are in simulation, for velocity-command walking.
+trained with. Results are for velocity-command walking: in simulation in both directions, and on a real
+K1 for G1 policies.
 
-**Status:** Phase 1 (walking) is done and signed off. Phase 2 (whole-body motion tracking with SONIC) is
-starting. Nothing in this repo has been run on hardware.
+**Status:** Phase 1 (walking) is done and signed off, with a first hardware check on a real Booster K1
+(2026-12-30). Phase 2 (whole-body motion tracking with SONIC) is in progress.
 
 Overview page with results and videos: [`docs/overview/index.html`](docs/overview/index.html) (open it
 locally). Every number with its command, commit and seed: [`docs/results.md`](docs/results.md).
@@ -31,6 +32,29 @@ What this does **not** show yet:
 - motion beyond walking.
 
 The stock policy reads the true body velocity, which only a simulator provides.
+
+## Hardware check: G1 policies on a real Booster K1
+
+Three G1 walking policies ran on a real K1 through the translator (X2), next to the K1's own policy. The policy
+ran on the robot's CPU at 50 Hz; the K1 was on the floor, held up by hand. Commands: stand, turn in place,
+walk forward, stop. Distances are the K1's own odometry. This is a deploy check, not a benchmark.
+
+| Policy on the K1 | Runs | Walked | After the stop command: forward lean | Speed |
+|---|---|---|---|---|
+| K1's own policy | 6 walking + 1 turning | all | 3.9–6.0°, then stops | 0.17–0.31 m/s |
+| G1 policy, **not seen by the translator** | 3 + 1 | all | 4.9–7.4°, then stops | 0.15–0.35 m/s |
+| G1 policies used in translator training (2) | 7 + 2 | all | 7.9–10.0°, keeps stepping 3–20 s | 0.38–0.70 m/s |
+
+- 10 of 10 translated walking runs walked, with no fall and no safety stop; turn rates were within 0.03–0.08
+  rad/s of the K1's own policy, and the gait matched (same step rate, joint-motion correlation 0.97–0.99).
+- The held-out G1 policy also stopped like the K1's own policy. The two trained-on G1 policies kept a forward
+  lean after the stop command and kept stepping to catch it, in 7 of 7 runs. The simulator does not reproduce
+  this (16 tested changes, `scripts/sim_stop_probe.py`).
+- Not yet: K1 policies on a real G1, a policy from an unrelated codebase, external distance measurement
+  (one tape check), more than 3–6 runs per policy.
+
+Deploy code: `deploy/velocity/` (`run_velocity.py`, safety guards, Booster remote damping, hand-over to
+Booster's stand controller). Full run table: [`docs/results.md`](docs/results.md).
 
 Videos (MuJoCo, one rollout each; source | translated | joint map only):
 [G1 → K1](docs/media/g1s2_to_k1_x2s0.mp4) ·
@@ -61,10 +85,10 @@ target obs ──► obs adapter ──► frozen source policy ──► × per
 | `src/xembody/` | joint map, mjlab envs, policies (masked MLP, encoder/decoder, translator, foreign wrapper), training, evaluation |
 | `configs/` | joint map, robot and policy specs |
 | `scripts/` | eval (mjlab, MuJoCo, stock), video rendering, diagnostics, output sync |
-| `tests/` | 75 CPU unit tests |
+| `tests/` | CPU unit tests |
 | `experiments/<run_id>/` | run records (`run.json`, eval JSONs); weights and logs are not committed |
 | `docs/` | `results.md`, `decisions.md`, `handoff.md` (full technical state), `versions.md`, `joint_table.md` |
-| `deploy/` | robot interfaces and safety checks (not used yet) |
+| `deploy/` | robot deploy: `velocity/` (velocity policies on the real K1 and G1, safety checks), kits built by `make_kit.sh` |
 | `third_party/` | external repos, pinned in `docs/versions.md`, git-ignored |
 
 ## Setup
@@ -74,7 +98,7 @@ Python 3.12, [uv](https://docs.astral.sh/uv/).
 ```bash
 uv sync                       # core: joint map, MuJoCo eval, tests
 uv sync --group dev --group train   # + torch, mjlab, rsl-rl, onnxruntime
-uv run pytest -q              # 75 tests, CPU
+uv run pytest -q              # unit tests, CPU
 ```
 
 Training ran on cloud GPUs (one RTX PRO 6000 Blackwell per run) through Antioch (`antioch.yaml`). A

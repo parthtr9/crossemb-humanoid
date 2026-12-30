@@ -81,9 +81,9 @@ pre{background:var(--pn);padding:14px 16px;font-size:13.5px;line-height:1.5;marg
 
 <header class="band" style="padding-bottom:0">
 <div class="wrap">
-<p class="sm">Research update, Phase 1 (velocity walking), simulation only · updated 28 Dec 2026, 21:00 PST</p>
+<p class="sm">Research update, Phase 1 (velocity walking): simulation, plus a first hardware check on a real Booster K1 · updated 30 Dec 2026, 01:30 PST</p>
 <nav class="scroll" aria-label="Sections">
-<a href="#method">How it works</a><a href="#videos">Videos</a><a href="#results">Results</a><a href="#claims">What we can say</a><a href="#next">Latest and next</a><a href="#reproduce">Reproduce</a>
+<a href="#method">How it works</a><a href="#videos">Videos</a><a href="#results">Results</a><a href="#hardware">On a real K1</a><a href="#claims">What we can say</a><a href="#next">Latest and next</a><a href="#reproduce">Reproduce</a>
 </nav>
 </div>
 </header>
@@ -94,7 +94,7 @@ pre{background:var(--pn);padding:14px 16px;font-size:13.5px;line-height:1.5;marg
 <h1>A walking policy trained on one humanoid now runs on the other</h1>
 <p class="lede">We trained a small translator that sits around a frozen policy from one robot and lets it drive the other. In two simulators it reaches nearly the error of a policy trained from scratch on the target robot. That includes policies it never saw in training, in both directions: Unitree G1 to Booster K1, and K1 to G1.</p>
 <div class="key"><b>1.05–1.22×</b><span>the target robot's own walking error, for held-out policies, with 2% falls or fewer (3 seeds, 2 simulators)</span></div>
-<p class="sm">Limits up front: simulation only, a velocity-walking task only, and "unseen" means other training runs of our own recipe. A policy from a different codebase transfers once one policy from that codebase is in the translator's training set; a held-out second one then runs at 1.19×. With none, it fails.</p>
+<p class="sm">Limits up front: the error numbers are from simulation; on a real K1, three G1 policies walked through the translator (one try to six per policy, see below). A velocity-walking task only, and "unseen" means other training runs of our own recipe. A policy from a different codebase transfers once one policy from that codebase is in the translator's training set; a held-out second one then runs at 1.19×. With none, it fails.</p>
 </div>
 <figure>
 <div class="bars" id="hb"></div>
@@ -226,6 +226,25 @@ pre{background:var(--pn);padding:14px 16px;font-size:13.5px;line-height:1.5;marg
 </div>
 </section>
 
+<section class="band" id="hardware">
+<div class="wrap">
+<h2>On a real Booster K1: G1 policies walk through the translator</h2>
+<p>Three G1 walking policies ran on a real K1 through the translator, next to the K1's own policy. The translator was trained only in simulation and was not changed for the robot. The policy ran on the robot's CPU at 50 Hz. The K1 stood on the floor, held up by hand, and was told to stand, turn in place, walk forward and stop. Distances and speeds are the K1's own odometry (one tape check: 2.3 m vs 2.4 m). This is a deploy check, not a benchmark.</p>
+<div class="scroll"><table>
+<thead><tr><th class="name">Policy on the K1</th><th class="n">Runs</th><th>Walked</th><th class="n">Lean after the stop command</th><th class="n">Speed after the stop</th><th>Stop</th></tr></thead>
+<tbody>
+<tr><td class="name">K1's own policy</td><td class="n">6 walk + 1 turn</td><td>all</td><td class="n">3.9–6.0°</td><td class="n">0.17–0.31 m/s</td><td>recovers, then stands</td></tr>
+<tr class="hl"><td class="name">G1 policy the translator never saw</td><td class="n">3 + 1</td><td>all</td><td class="n">4.9–7.4°</td><td class="n">0.15–0.35 m/s</td><td>recovers, then stands</td></tr>
+<tr><td class="name">G1 policies used in translator training (2)</td><td class="n">7 + 2</td><td>all</td><td class="n">7.9–10.0°</td><td class="n">0.38–0.70 m/s</td><td>keeps stepping 3–20 s (7 of 7 runs)</td></tr>
+</tbody></table></div>
+<div class="grid2" style="margin-top:22px">
+<div class="panel"><h3>What transferred</h3><p>All 10 translated walking runs walked, with no fall and no safety stop. Turning in place matched the K1's own policy within 0.03–0.08 rad/s. While walking, the step rate was the same (2.0–2.25 Hz) and the joints moved in the same pattern (correlation 0.97–0.99). The policy the translator never saw also stopped like the K1's own.</p></div>
+<div class="panel"><h3>What did not</h3><p>After the stop command, the two G1 policies used in training stayed leaning about 9–10° forward and kept stepping to catch themselves. In simulation all four stop within 0.4 s, and none of 16 tested simulator changes (delay, friction, motor gains, torque cap, sensor noise and offsets) reproduces the split. It is a sim-to-real gap still to explain.</p></div>
+</div>
+<p class="sm">Runs, commits and policy checksums: <code>docs/results.md</code>, sections "Hardware, K1 on the floor" and "Walking repeats and the stop". Deploy code: <code>deploy/velocity/</code>. Not yet on hardware: K1 policies on a real G1, and a policy from an unrelated codebase.</p>
+</div>
+</section>
+
 <section class="band" id="claims">
 <div class="wrap">
 <h2>What we can and cannot say yet</h2>
@@ -233,6 +252,7 @@ pre{background:var(--pn);padding:14px 16px;font-size:13.5px;line-height:1.5;marg
 <div>
 <h3>Supported (simulation, walking, 3 seeds, 2 simulators)</h3>
 <ul>
+<li>On a real K1, G1 policies walk through the sim-trained translator: 10 of 10 runs, three policies, one of them unseen by the translator.</li>
 <li>A learned translator runs a policy trained on one robot on the other at 1.05–1.22× the target's scratch error, with 2% falls or fewer, in both directions.</li>
 <li>This holds for held-out policies from our own training recipe.</li>
 <li>A foreign policy works once it is among the translator's training sources (stock G1 on K1: 1.04×).</li>
@@ -245,7 +265,7 @@ pre{background:var(--pn);padding:14px 16px;font-size:13.5px;line-height:1.5;marg
 <ul>
 <li>"Works on any policy." A foreign policy whose recipe is absent from training fails (2.4–3.0×, 24–33% falls). The held-out foreign policy shares its recipe with the one in training; a policy from an unrelated codebase is untested.</li>
 <li>Policies that differ in architecture or training setup. Every unseen policy so far shares our recipe.</li>
-<li>Hardware, or whole-body motion beyond walking.</li>
+<li>Reliable hardware stopping: two of the three G1 policies keep stepping after a stop on the real K1. K1 policies on a real G1. Whole-body motion beyond walking.</li>
 <li>The stock policy reads the true body velocity, which only a simulator provides. A real robot would need an estimator.</li>
 <li>MuJoCo scratch baselines use one seed. The 1.3× success bar is a proposal.</li>
 </ul>
@@ -258,18 +278,19 @@ pre{background:var(--pn);padding:14px 16px;font-size:13.5px;line-height:1.5;marg
 <div class="wrap">
 <h2>Latest result, and what comes next</h2>
 <div class="panel" style="margin-bottom:22px">
-<h3>Done: a held-out foreign policy passes</h3>
-<p>A second stock mjlab G1 policy (same recipe as the first, different seed; 5.45 GPU-hours) went zero-shot through translator B1, which had the first stock policy in training. On K1 it reaches 0.141 mjlab and 0.138 MuJoCo (1.19× and 1.18× scratch) with 0% falls, over 3 seeds. Through X2, which never saw a stock policy, it fails: 0.28–0.31, 24–32% falls. One policy from a foreign codebase in training was enough for another from that codebase.</p>
+<h3>Done: first hardware check on a real K1</h3>
+<p>Three G1 walking policies ran on a real Booster K1 through the translator (16 walking runs and 4 turning runs on 30 Dec). All walked; the one the translator never saw also stopped like the K1's own policy. The two used in translator training recovered poorly from stopping. Phase 1's gate passed and was signed off on 28 Dec.</p>
 </div>
 <div class="steps">
+<div class="step"><div><b>K1 policies on a real G1.</b> The other direction on hardware, with the same deploy code.</div></div>
+<div class="step"><div><b>Explain the stopping gap.</b> Why two trained-on G1 policies keep a forward lean on the real K1 when no simulator change reproduces it.</div></div>
 <div class="step"><div><b>An unrelated foreign policy.</b> A G1 policy from a different codebase or architecture, zero-shot through B1. This is the remaining "any policy" test.</div></div>
 <div class="step"><div><b>K1 → G1 with a foreign K1 policy.</b> Booster's own K1 walking policy as the source. Its default task uses an adversarial motion prior, so it needs its own comparison baseline.</div></div>
 <div class="step"><div><b>Separate recipe from source diversity.</b> Rerun X2 with the newer recipe (gain, longer training) to check whether B1's better generalization comes from the foreign source or the recipe.</div></div>
-<div class="step"><div><b>Whole-body motion at full scale.</b> The same translator around the pretrained G1 SONIC controller (Phase 2). It starts only after the Phase 1 gate is signed off.</div></div>
+<div class="step"><div><b>Whole-body motion at full scale.</b> The same translator around the pretrained G1 SONIC controller (Phase 2), now training.</div></div>
 </div>
 <h3>Decisions open with the project lead</h3>
 <ul>
-<li>Phase 1 gate: a shared checkpoint within 15% of the scratch error on both robots. The per-robot encoder and decoder model reaches 1.00× on G1 and 0.98× on K1. Does it count as one shared checkpoint?</li>
 <li>Confirm or change the translator success bar (≤1.3× scratch and under 5% falls at 20 ms, in both simulators).</li>
 <li>The evaluation keeps ±20% PD-gain randomization, which the stock tasks do not use. That raises the stock G1 error from 0.089 to 0.112. Internal comparisons are unaffected.</li>
 </ul>
