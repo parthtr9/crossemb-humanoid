@@ -42,6 +42,8 @@ G1_VEL_LIMIT = 25.0
 SCHEDULES = {
     "turn": SCHEDULE,
     "walk": [(3.0, 0.0, 0.0, 0.0), (4.0, 0.5, 0.0, 0.0), (3.0, 0.0, 0.0, 0.0)],
+    # shorter floor run (Parth, 2026-12-30): ~0.8 m commanded on the K1
+    "walk_short": [(2.0, 0.0, 0.0, 0.0), (2.0, 0.5, 0.0, 0.0), (2.0, 0.0, 0.0, 0.0)],
 }
 
 

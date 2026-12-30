@@ -696,3 +696,56 @@ hardware runs (one run per policy; s0 walked 2.05 m once and 1.42 m once). The f
 (the probe put noise on masked slots); it was fixed and rerun in round 2.
 Also seen: kp ×1.3 is the only change that lengthens the walk (native 1.42 → 1.63 m), in the direction of the hardware
 (1.81–2.17 m), but it does not stop the policies from stopping.
+
+### Walking repeats and the stop: all 16 walking runs (2026-12-30)
+
+Same setup (K1 on the floor, held up by hand; Parth: the hand gave no help). After the 4 s walk runs, more runs in random
+order (`experiments/hw_p1_20261230/hw_repeat/order.txt`): 4 with schedule `walk` (`rep01–04`), then 6 with the
+shorter `walk_short` (stand 2 s, vx 0.5 G1 units 2 s, stand 2 s; Parth asked for shorter runs; `s01–06`). The
+planned `s07–s12` were not run (they would repeat settled results). All with `--end stand`, except runs 1–4 of the
+previous section (old ending: damp 3 s after the walk). Distances from the K1's own odometry only.
+Stats: `experiments/hw_p1_20261230/hw_repeat/stopstats.py <run dirs>`; logs in `hw_walk/` and `hw_repeat/`.
+Kit commits: `d38bf48+uncommitted-deploy` (first section), `b382559` (rep01–03), `b382559+uncommitted-deploy`
+(rep04 on: end-reason fix after a hand-over; `walk_short` from s01; from s06, `--stand-max 5` and no hand-over while
+moving). Those changes are in the commit that adds this section.
+
+"Lean" = forward tilt from the IMU gravity vector, mean over the first 4 s after the zero command. "Speed" = mean
+|odom vx| over the same 4 s.
+
+| Policy on K1 | Run | Walk cmd | Walk distance | After the stop command | Lean | Speed (m/s) |
+|---|---|---|---|---|---|---|
+| K1 native | `20261230T082825Z_k1_hw_walk1_k1native` | 4 s | 1.81 m | 0.76 m in 3.0 s | +5.2° | 0.27 |
+| K1 native | `20261230T083844Z_k1_hw_walk5_k1native_stand` | 4 s | 2.17 m | 0.97 m in 36.3 s | +5.1° | 0.25 |
+| K1 native | `20261230T085519Z_k1_hw_rep02_k1native` | 4 s | 2.03 m | 0.58 m in 25.3 s | +3.9° | 0.17 |
+| K1 native | `20261230T085721Z_k1_hw_rep03_k1native` | 4 s | 2.12 m | 0.99 m in 6.7 s | +6.0° | 0.26 |
+| K1 native | `20261230T090230Z_k1_hw_s01_k1native` | 2 s | 0.85 m | 1.92 m in 12.0 s | +6.0° | 0.31 |
+| K1 native | `20261230T091106Z_k1_hw_s04_k1native` | 2 s | 0.84 m | 1.48 m in 12.0 s | +5.4° | 0.27 |
+| G1 s2 via X2, held out | `20261230T083104Z_k1_hw_walk2b_g1s2_x2` | 4 s | 1.40 m | 1.00 m in 3.0 s | +7.4° | 0.35 |
+| G1 s2 via X2, held out | `20261230T085038Z_k1_hw_rep01_g1s2` | 4 s | 1.19 m | 0.92 m in 14.2 s | +6.2° | 0.22 |
+| G1 s2 via X2, held out | `20261230T090514Z_k1_hw_s02_g1s2` | 2 s | 0.44 m | 0.43 m in 12.0 s | +4.9° | 0.15 |
+| G1 s0 via X2 | `20261230T083236Z_k1_hw_walk3_g1s0_x2` | 4 s | 2.05 m | 2.06 m in 3.0 s | +9.2° | 0.68 |
+| G1 s0 via X2 | `20261230T084036Z_k1_hw_walk6_g1s0_x2_stand` | 4 s | 1.42 m | 5.84 m in 44.7 s | +7.9° | 0.38 |
+| G1 s0 via X2 | `20261230T085919Z_k1_hw_rep04_g1s0` | 4 s | 2.16 m | 6.94 m in 21.1 s | +9.2° | 0.67 |
+| G1 s0 via X2 | `20261230T090721Z_k1_hw_s03_g1s0` | 2 s | 0.85 m | 2.98 m in 12.0 s | +9.1° | 0.70 |
+| G1 s1 via X2 | `20261230T083451Z_k1_hw_walk4_g1s1_x2` | 4 s | 2.30 m | 1.56 m in 3.0 s | +9.2° | 0.56 |
+| G1 s1 via X2 | `20261230T091207Z_k1_hw_s05_g1s1` | 2 s | 0.90 m | 6.26 m in 12.0 s, still moving | +9.8° | 0.57 |
+| G1 s1 via X2 | `20261230T091458Z_k1_hw_s06_g1s1` | 2 s | 0.74 m | 2.98 m in 7.0 s | +10.0° | 0.57 |
+
+Per policy, lean in the first 4 s after the stop: K1 native +3.9 to +6.0° (6 runs); G1 s2 +4.9 to +7.4° (3); G1 s0
++7.9 to +9.2° (4); G1 s1 +9.2 to +10.0° (3). Speed: native 0.17–0.31, s2 0.15–0.35, s0 0.38–0.70, s1 0.56–0.57 m/s.
+
+What it shows:
+- **Walking transfers on every run**: 10 of 10 translated runs walked, with no fall and no guard trip.
+- **Stopping splits by policy, and it repeats.** The held-out G1 s2 stops like the K1's own policy (lean back to
+  ~0–2° within 2–6 s). The two G1 policies the translator was trained with, s0 and s1, stay leaning ~9–10° forward
+  after the zero command and keep stepping at 0.4–0.7 m/s in every run (7 of 7), for 3–20 s and 2–7 m, before they
+  recover (or are damped). This is the policy chasing its own balance, not ignoring the command: the legs step to
+  catch a forward lean that it does not take back.
+- The sim does not show it: in the MuJoCo test sim all four stop within 0.4 s, and none of 16 sim changes reproduces
+  the split (previous section).
+- Odometry drift is unchecked except for one tape check (run 2b: 2.3 m tape vs 2.4 m odom).
+
+Hand-over to Booster's stand controller (`--end stand`): tried on the robot 6 times (rep03 by ENTER; s01–s06 by the
+timer), each time the K1 stood under Booster's controller afterwards. In s05 the 10 s timer handed over a robot still
+walking at 0.46 m/s (not intended); from s06 the app damps instead of handing over if, over the last 1 s, |odom vx| >
+0.1 m/s or the lean is over 5° (that branch has not fired on the robot yet).

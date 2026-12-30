@@ -1,0 +1,20 @@
+# Repeat walking runs, K1, schedule walk, --end stand, kit commit b382559.
+# Order: random.Random(20261230).shuffle of 3 x [k1native, g1s2, g1s0, g1s1]
+01 g1s2      k1_from_g1_v1g1s2_x2.onnx
+02 k1native  k1_native_v1k1s2.onnx
+03 k1native  k1_native_v1k1s2.onnx
+04 g1s0      k1_from_g1_v1g1s0_x2.onnx
+05 g1s0      k1_from_g1_v1g1s0_x2.onnx
+06 k1native  k1_native_v1k1s2.onnx
+07 g1s2      k1_from_g1_v1g1s2_x2.onnx
+08 g1s1      k1_from_g1_v1g1s1_x2.onnx
+09 g1s0      k1_from_g1_v1g1s0_x2.onnx
+10 g1s1      k1_from_g1_v1g1s1_x2.onnx
+11 g1s2      k1_from_g1_v1g1s2_x2.onnx
+12 g1s1      k1_from_g1_v1g1s1_x2.onnx
+
+# Stopped the 4 s set after rep04 (Parth: too long). Short set: schedule walk_short (stand 2 s, vx 0.5 G1 units 2 s,
+# stand 2 s), --stand-max 10, kit b382559+uncommitted-deploy.
+# Order: random.Random(202612301).shuffle of 3 x [k1native, g1s2, g1s0, g1s1]
+s01 k1native  s02 g1s2  s03 g1s0  s04 k1native  s05 g1s1  s06 g1s1
+s07 g1s2      s08 g1s2  s09 g1s0  s10 g1s0      s11 k1native  s12 g1s1

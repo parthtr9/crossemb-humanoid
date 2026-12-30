@@ -98,7 +98,8 @@ def main() -> int:
                     help="stand (default): after the schedule the policy keeps balancing at zero command until ENTER "
                          "(K1: hand over to Booster's own stand controller; G1: damp) or SPACE/remote (damp); after "
                          "--stand-max s it hands over by itself. damp: damp when the schedule ends (old behaviour)")
-    ap.add_argument("--stand-max", type=float, default=60.0)
+    ap.add_argument("--stand-max", type=float, default=60.0,
+                    help="end of the stand: hand over if still (1 s mean |odom vx| <= 0.1 m/s and lean <= 5 deg), else damp")
     ap.add_argument("--max-tilt-deg", type=float, default=35.0)
     ap.add_argument("--start-tilt-deg", type=float, default=10.0, help="refuse to start the policy above this tilt")
     ap.add_argument("--out", default=str(HERE / "runs"))
@@ -258,7 +259,7 @@ def main() -> int:
                 while kb is not None and not kb.q.empty():  # keys pressed during the schedule do not count
                     kb.q.get_nowait()
                 print(f"\n  schedule done: policy keeps standing (cmd 0).  ENTER = {hand}, SPACE/remote = damp "
-                      f"(by itself after {a.stand_max:.0f} s)", flush=True)
+                      f"(after {a.stand_max:.0f} s: hand over if still, else damp)", flush=True)
             if i >= n and kb is not None:
                 try:
                     k = kb.q.get_nowait()
@@ -292,7 +293,16 @@ def main() -> int:
                 sys.stdout.flush()
             be.advance(t_tick + POLICY_DT)
         why = "schedule finished"
-        if n_stand and a.robot == "k1" and hasattr(be, "walk") and not stop.is_set():
+        moving = False
+        if n_stand and steps_policy > n and log["odom"]:
+            # do not hand a robot that is still walking to Booster's controller: damp instead (the person holds it)
+            od = np.stack(log["odom"][-50:]); g = np.stack(log["gravity"][-50:])
+            vx = float(np.nanmean(np.abs(od[:, 3]))) if np.isfinite(od[:, 3]).any() else 0.0
+            lean = float(np.degrees(np.arcsin(np.clip(np.mean(g[:, 0]), -1, 1))))
+            moving = vx > 0.1 or abs(lean) > 5.0
+            if moving:
+                why = f"still moving at the end of the stand (|vx| {vx:.2f} m/s, lean {lean:+.1f} deg): damp, no hand-over"
+        if n_stand and not moving and a.robot == "k1" and hasattr(be, "walk") and not stop.is_set():
             ok = be.walk()
             handed = bool(ok)
             why = f"schedule finished, stood {max(0, steps_policy - n) * POLICY_DT:.1f} s, " + \
@@ -305,10 +315,10 @@ def main() -> int:
         why = str(e)
     except Exception as e:  # noqa: BLE001
         why = f"error: {type(e).__name__}: {e}"
-    if reason["why"] is None and not handed:
-        on_damp(why)
-    else:
+    if reason["why"] is not None:
         why = reason["why"]
+    elif not handed:
+        on_damp(why)
     fell = bool(a.sim and be.root_height() < 0.6 * be.tp.root_z)
     # ---- save
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
